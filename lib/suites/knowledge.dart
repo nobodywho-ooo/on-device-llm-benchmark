@@ -3,9 +3,9 @@ import 'dart:math' as math;
 
 import 'package:nobodywho/nobodywho.dart' as nw;
 
-import 'generate.dart';
-import 'settings.dart';
-import 'text_utils.dart';
+import 'package:llm_bench/core/generate.dart';
+import 'package:llm_bench/core/settings.dart';
+import 'package:llm_bench/utils/text_utils.dart';
 
 class KnowledgeDoc {
   final String title;

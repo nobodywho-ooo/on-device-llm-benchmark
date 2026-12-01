@@ -3,14 +3,14 @@ import 'dart:io';
 import 'package:nobodywho/nobodywho.dart' as nw;
 import 'package:path/path.dart' as p;
 
-import 'agentic.dart';
-import 'generate.dart';
-import 'gguf.dart';
-import 'knowledge.dart';
-import 'paths.dart';
-import 'performance.dart';
-import 'report.dart';
-import 'settings.dart';
+import 'package:llm_bench/core/generate.dart';
+import 'package:llm_bench/core/gguf.dart';
+import 'package:llm_bench/core/paths.dart';
+import 'package:llm_bench/core/report.dart';
+import 'package:llm_bench/core/settings.dart';
+import 'package:llm_bench/suites/agentic/agentic.dart';
+import 'package:llm_bench/suites/knowledge.dart';
+import 'package:llm_bench/suites/performance.dart';
 
 class ModelEntry {
   final File file;

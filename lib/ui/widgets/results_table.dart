@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
-import '../bench/runner.dart';
-import '../bench/text_utils.dart';
+import 'package:llm_bench/core/runner.dart';
+import 'package:llm_bench/utils/text_utils.dart';
 
 String _pct(double? v) => v == null || v.isNaN ? '–' : '${(v * 100).toStringAsFixed(0)}%';
 

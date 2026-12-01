@@ -2,9 +2,6 @@ class BenchSettings {
   bool runKnowledge;
   bool runPerformance;
   bool runAgentic;
-
-  /// Lets reasoning models think (`enable_thinking` template variable).
-  /// Off by default: faster, and comparable across models.
   bool enableThinking;
 
   int contextSize;
@@ -21,7 +18,9 @@ class BenchSettings {
     this.perfRepetitions = 3,
   });
 
-  Map<String, bool> get templateVariables => {'enable_thinking': enableThinking};
+  Map<String, bool> get templateVariables => {
+    'enable_thinking': enableThinking,
+  };
 
   /// Max streamed tokens for short-answer tasks.
   int get answerTokenLimit => enableThinking ? 1536 : 96;

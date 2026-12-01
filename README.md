@@ -53,7 +53,7 @@ To extend it, add passages to `corpus` and questions to `questions` in `assets/d
 | Email Alice to tell her I'll be 10 minutes late… | `search_contacts(Alice)` → `send_email(to=alice.martin@example.com)` |
 | What is the capital of France? / haiku / greeting | **no tool** |
 
-Each case checks: right tools selected, no unnecessary tools, argument values, call order, forbidden tools, no tool-call loop, and whether the final answer uses the tool result. Pass = all checks pass. Cases live in `lib/bench/agentic.dart`.
+Each case checks: right tools selected, no unnecessary tools, argument values, call order, forbidden tools, no tool-call loop, and whether the final answer uses the tool result. Pass = all checks pass. Cases live in `lib/suites/agentic/cases.dart`.
 
 ## Output
 
@@ -71,4 +71,4 @@ Each case checks: right tools selected, no unnecessary tools, argument values, c
 ## Options
 
 * **Allow thinking** (off by default): sets the `enable_thinking` template variable for reasoning models (knowledge + agentic). `<think>` blocks are stripped before scoring.
-* Context size 4096, greedy sampling, top-3 retrieval, 3 perf repetitions — see `lib/bench/settings.dart`.
+* Context size 4096, greedy sampling, top-3 retrieval, 3 perf repetitions — see `lib/core/settings.dart`.

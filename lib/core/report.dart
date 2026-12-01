@@ -3,10 +3,10 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
-import 'agentic.dart';
-import 'knowledge.dart';
-import 'runner.dart';
-import 'text_utils.dart';
+import 'package:llm_bench/core/runner.dart';
+import 'package:llm_bench/suites/agentic/agentic.dart';
+import 'package:llm_bench/suites/knowledge.dart';
+import 'package:llm_bench/utils/text_utils.dart';
 
 Future<String> createRunDir(String resultsDir, DateTime t) async {
   String two(int x) => x.toString().padLeft(2, '0');

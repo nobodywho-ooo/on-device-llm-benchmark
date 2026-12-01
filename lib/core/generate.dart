@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:nobodywho/nobodywho.dart' as nw;
 
-import 'text_utils.dart';
+import 'package:llm_bench/utils/text_utils.dart';
 
 /// Cooperative cancellation shared by the runner and the UI.
 class CancelToken {

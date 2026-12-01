@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nobodywho/nobodywho.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
-import 'ui/home_screen.dart';
+import 'package:llm_bench/ui/home_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
