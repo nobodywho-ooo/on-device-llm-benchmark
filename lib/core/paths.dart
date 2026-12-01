@@ -32,17 +32,10 @@ class BenchPaths {
   BenchPaths(this.root);
 
   String get modelsDir => p.join(root, 'models');
-  String get embeddingDir => p.join(modelsDir, 'embedding');
   String get resultsDir => p.join(root, 'results');
-
-  /// Default embedding model if none is dropped in `models/embedding/`.
-  /// Downloaded once by NobodyWho and cached; everything else stays offline.
-  static const defaultEmbeddingModel =
-      'hf://CompendiumLabs/bge-small-en-v1.5-gguf/bge-small-en-v1.5-q8_0.gguf';
 
   Future<void> ensure() async {
     await Directory(modelsDir).create(recursive: true);
-    await Directory(embeddingDir).create(recursive: true);
     await Directory(resultsDir).create(recursive: true);
   }
 
@@ -59,18 +52,5 @@ class BenchPaths {
         .toList()
       ..sort((a, b) => a.lengthSync().compareTo(b.lengthSync()));
     return files;
-  }
-
-  String embeddingModelSource() {
-    final dir = Directory(embeddingDir);
-    if (dir.existsSync()) {
-      final local = dir
-          .listSync()
-          .whereType<File>()
-          .where((f) => f.path.toLowerCase().endsWith('.gguf'))
-          .toList();
-      if (local.isNotEmpty) return local.first.path;
-    }
-    return defaultEmbeddingModel;
   }
 }

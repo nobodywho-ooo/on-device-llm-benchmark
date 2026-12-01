@@ -26,6 +26,7 @@ class ModelReport {
   final ModelEntry entry;
   double? loadMs;
   KnowledgeResult? knowledge;
+  KnowledgeResult? hallucination;
   PerfResult? performance;
   AgenticResult? agentic;
   String? error;
@@ -39,13 +40,12 @@ class RunReport {
   final DateTime startedAt;
   final BenchSettings settings;
   final Map<String, String> machine;
-  final String? embeddingModel;
   final List<ModelReport> models = [];
   ParamsEquivalence? equivalence;
   DateTime? finishedAt;
   bool cancelled = false;
 
-  RunReport(this.startedAt, this.settings, this.machine, this.embeddingModel);
+  RunReport(this.startedAt, this.settings, this.machine);
 }
 
 typedef LogFn = void Function(String line);
@@ -102,122 +102,126 @@ class BenchRunner {
   });
 
   Future<(RunReport, String)> run(List<ModelEntry> models) async {
-    final embeddingSource = settings.runKnowledge ? paths.embeddingModelSource() : null;
-    final report = RunReport(DateTime.now(), settings, await machineInfo(), embeddingSource);
+    final report = RunReport(DateTime.now(), settings, await machineInfo());
     final outDir = await createRunDir(paths.resultsDir, report.startedAt);
     log('Results → $outDir');
 
-    nw.Encoder? encoder;
-    RagIndex? rag;
-    try {
-      if (settings.runKnowledge) {
-        progress('Loading embedding model…', 0);
-        log('Embedding model: $embeddingSource');
-        encoder = await nw.Encoder.fromPath(
-          modelPath: embeddingSource!,
-          onDownloadProgress: (d, t) => progress(
-            'Downloading embedding model ${(d / (1 << 20)).toStringAsFixed(0)}/${(t / (1 << 20)).toStringAsFixed(0)} MB',
-            0,
-          ),
-        );
-        rag = await RagIndex.build(encoder, dataset.corpus);
-        log('RAG index: ${dataset.corpus.length} passages embedded');
-      }
+    for (var mi = 0; mi < models.length; mi++) {
+      if (cancel.isCancelled) break;
+      final entry = models[mi];
+      final mr = ModelReport(entry);
+      report.models.add(mr);
+      final base = mi / models.length;
+      final span = 1 / models.length;
+      final suites = [
+        if (settings.runPerformance) 'perf',
+        if (settings.runKnowledge) 'knowledge',
+        if (settings.runHallucination) 'hallucination',
+        if (settings.runAgentic) 'agentic',
+      ];
+      void suiteProgress(int idx, String label, double p) => progress(
+        '${entry.fileName} · $label',
+        base + span * ((idx + p) / (suites.isEmpty ? 1 : suites.length)),
+      );
 
-      for (var mi = 0; mi < models.length; mi++) {
-        if (cancel.isCancelled) break;
-        final entry = models[mi];
-        final mr = ModelReport(entry);
-        report.models.add(mr);
-        final base = mi / models.length;
-        final span = 1 / models.length;
-        final suites = [
-          if (settings.runPerformance) 'perf',
-          if (settings.runKnowledge) 'knowledge',
-          if (settings.runAgentic) 'agentic',
-        ];
-        void suiteProgress(int idx, String label, double p) => progress(
-          '${entry.fileName} · $label',
-          base + span * ((idx + p) / (suites.isEmpty ? 1 : suites.length)),
-        );
-
-        log('');
-        log('━━ ${entry.fileName}  (${entry.info?.paramsBillions.toStringAsFixed(2)}B params, ${entry.info?.quantization})');
-        nw.Model? model;
-        try {
-          progress('Loading ${entry.fileName}…', base);
-          final sw = Stopwatch()..start();
-          model = await nw.Model.load(modelPath: entry.file.path, useGpu: true);
-          mr.loadMs = sw.elapsedMilliseconds.toDouble();
-          log('Loaded in ${mr.loadMs!.round()} ms');
-
-          var si = 0;
-          if (settings.runPerformance) {
-            log('▸ Performance');
-            mr.performance = await runPerformance(
-              model: model,
-              loadMs: mr.loadMs!,
-              scenarios: buildScenarios(_longContext()),
-              settings: settings,
-              cancel: cancel,
-              onProgress: (m, p) {
-                log('  $m');
-                suiteProgress(si, 'performance', p);
-              },
-            );
-            si++;
-          }
-          if (settings.runKnowledge) {
-            log('▸ Knowledge (closed-book + RAG)');
-            mr.knowledge = await runKnowledge(
-              model: model,
-              dataset: dataset,
-              rag: rag,
-              settings: settings,
-              cancel: cancel,
-              onProgress: (m, p) {
-                log('  $m');
-                suiteProgress(si, 'knowledge', p);
-              },
-            );
-            final k = mr.knowledge!;
-            log('  closed-book ${_pct(k.accuracy('closed_book', 'general'))} → RAG ${_pct(k.accuracy('rag', 'general'))} (general)');
-            si++;
-          }
-          if (settings.runAgentic) {
-            log('▸ Agentic (tool calling)');
-            mr.agentic = await runAgentic(
-              model: model,
-              settings: settings,
-              cancel: cancel,
-              onProgress: (m, p) {
-                log('  $m');
-                suiteProgress(si, 'agentic', p);
-              },
-            );
-            log('  pass rate ${_pct(mr.agentic!.passRate)}');
-            si++;
-          }
-        } on CancelledException {
-          mr.error = 'cancelled';
-          report.cancelled = true;
-        } catch (e) {
-          mr.error = e.toString();
-          log('  ERROR: $e');
-        } finally {
-          model?.dispose();
+      log('');
+      log('━━ ${entry.fileName}  (${entry.info?.paramsBillions.toStringAsFixed(2)}B params, ${entry.info?.quantization})');
+      nw.Model? model;
+      try {
+        progress('Loading ${entry.fileName}…', base);
+        final sw = Stopwatch()..start();
+        model = await nw.Model.load(modelPath: entry.file.path, useGpu: true);
+        mr.loadMs = sw.elapsedMilliseconds.toDouble();
+        log('Loaded in ${mr.loadMs!.round()} ms');
+        final alwaysThinks = entry.info?.alwaysThinks ?? false;
+        if (alwaysThinks && !settings.enableThinking) {
+          log('  Note: this model\'s chat template always starts with <think>, so it reasons even with thinking off. '
+              'Reasoning is stripped and it gets the thinking token budget.');
         }
-        await writeModelPartial(outDir, mr);
+
+        var si = 0;
+        if (settings.runPerformance) {
+          log('▸ Performance');
+          mr.performance = await runPerformance(
+            model: model,
+            loadMs: mr.loadMs!,
+            scenarios: buildScenarios(_longContext()),
+            settings: settings,
+            cancel: cancel,
+            onProgress: (m, p) {
+              log('  $m');
+              suiteProgress(si, 'performance', p);
+            },
+          );
+          si++;
+        }
+        if (settings.runKnowledge) {
+          log('▸ General knowledge (model alone, with RAG)');
+          mr.knowledge = await runKnowledge(
+            model: model,
+            modes: const [KMode.modelAlone, KMode.withRag],
+            alwaysThinks: alwaysThinks,
+            dataset: dataset,
+            settings: settings,
+            cancel: cancel,
+            onProgress: (m, p) {
+              log('  $m');
+              suiteProgress(si, 'knowledge', p);
+            },
+          );
+          final k = mr.knowledge!;
+          log('  model alone ${_pct(k.modelAlone)} → with RAG ${_pct(k.withRag)}');
+          si++;
+        }
+        if (settings.runHallucination) {
+          log('▸ Hallucination test');
+          mr.hallucination = await runKnowledge(
+            model: model,
+            modes: const [KMode.hallucination],
+            alwaysThinks: alwaysThinks,
+            dataset: dataset,
+            settings: settings,
+            cancel: cancel,
+            onProgress: (m, p) {
+              log('  $m');
+              suiteProgress(si, 'hallucination test', p);
+            },
+          );
+          log('  hallucination-free ${_pct(mr.hallucination!.hallucinationFree)}');
+          si++;
+        }
+        if (settings.runAgentic) {
+          log('▸ Agentic (tool calling)');
+          mr.agentic = await runAgentic(
+            model: model,
+            alwaysThinks: alwaysThinks,
+            settings: settings,
+            cancel: cancel,
+            onProgress: (m, p) {
+              log('  $m');
+              suiteProgress(si, 'agentic', p);
+            },
+          );
+          log('  pass rate ${_pct(mr.agentic!.passRate)}');
+          si++;
+        }
+      } on CancelledException {
+        mr.error = 'cancelled';
+        report.cancelled = true;
+      } catch (e) {
+        mr.error = e.toString();
+        log('  ERROR: $e');
+      } finally {
+        model?.dispose();
       }
-    } finally {
-      encoder?.dispose();
+      await writeModelPartial(outDir, mr);
     }
 
     report.cancelled = report.cancelled || cancel.isCancelled;
     report.equivalence = ParamsEquivalence.fit([
       for (final m in report.models)
-        if (m.paramsB != null && m.knowledge?.accuracy('closed_book', 'general') != null)
-          (m.paramsB!, m.knowledge!.accuracy('closed_book', 'general')!),
+        if (m.paramsB != null && m.knowledge?.modelAlone != null)
+          (m.paramsB!, m.knowledge!.modelAlone!),
     ]);
     report.finishedAt = DateTime.now();
     await writeReport(outDir, report, dataset);

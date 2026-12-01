@@ -51,7 +51,7 @@ class HomeHeader extends StatelessWidget {
           ShadButton.outline(
             leading: const Icon(LucideIcons.fileChartColumn, size: 16),
             onPressed: onOpenResults,
-            child: const Text('Results'),
+            child: const Text('Results folder'),
           ),
           const SizedBox(width: 16),
           ShadSwitch(

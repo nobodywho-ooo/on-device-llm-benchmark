@@ -35,7 +35,19 @@ bool matchesAny(String answer, List<String> aliases) {
 final _thinkBlock = RegExp(r'<think>[\s\S]*?(</think>|$)');
 
 /// Removes `<think>...</think>` reasoning blocks from a model response.
-String stripThinking(String s) => s.replaceAll(_thinkBlock, '').trim();
+///
+/// [startsInThinking]: the chat template already opened the `<think>` block,
+/// so the response holds reasoning up to the first `</think>` with no opening
+/// tag. The answer is what follows the last `</think>` (tool-calling turns
+/// each open a new block). If none closes, there is no answer yet: ''.
+String stripThinking(String s, {bool startsInThinking = false}) {
+  if (startsInThinking) {
+    final end = s.lastIndexOf('</think>');
+    if (end < 0) return '';
+    s = s.substring(end + '</think>'.length);
+  }
+  return s.replaceAll(_thinkBlock, '').trim();
+}
 
 double median(List<double> xs) {
   if (xs.isEmpty) return double.nan;

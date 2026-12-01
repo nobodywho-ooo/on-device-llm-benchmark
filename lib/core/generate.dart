@@ -30,6 +30,7 @@ class GenResult {
   final double? decodeMs; // first token -> last token
   final bool hitLimit;
   final bool timedOut;
+  final bool startsInThinking;
   final String? error;
 
   GenResult({
@@ -40,19 +41,26 @@ class GenResult {
     required this.decodeMs,
     required this.hitLimit,
     required this.timedOut,
+    this.startsInThinking = false,
     this.error,
   });
 
-  String get text => stripThinking(raw);
+  String get text => stripThinking(raw, startsInThinking: startsInThinking);
+
+  /// Generation was cut off (token limit or timeout) before the model
+  /// finished, so [text] may be partial or empty.
+  bool get unfinished => hitLimit || timedOut;
 }
 
 /// Sends [prompt] to [chat], streaming tokens and measuring timing.
 ///
 /// Stops generation after [maxTokens] streamed chunks or after [timeout].
+/// Set [startsInThinking] for models whose template opens `<think>` itself.
 Future<GenResult> generate(
   nw.Chat chat,
   String prompt, {
   int? maxTokens,
+  bool startsInThinking = false,
   Duration timeout = const Duration(minutes: 3),
   CancelToken? cancel,
   void Function(String token)? onToken,
@@ -105,6 +113,7 @@ Future<GenResult> generate(
     decodeMs: (ttft != null && lastTokenAt != null) ? lastTokenAt - ttft : null,
     hitLimit: hitLimit,
     timedOut: timedOut,
+    startsInThinking: startsInThinking,
     error: error,
   );
 }

@@ -41,6 +41,7 @@ class AgenticCaseResult {
     'score': double.parse(score.toStringAsFixed(3)),
     'checks': [for (final x in checks) x.toJson()],
     'total_ms': gen.totalMs.round(),
+    if (gen.unfinished) 'unfinished': true,
     if (gen.error != null) 'error': gen.error,
   };
 }
@@ -116,6 +117,7 @@ Future<AgenticResult> runAgentic({
   required BenchSettings settings,
   required CancelToken cancel,
   required void Function(String msg, double progress) onProgress,
+  bool alwaysThinks = false,
 }) async {
   final rec = ToolRecorder();
   final chat = nw.Chat(
@@ -136,7 +138,8 @@ Future<AgenticResult> runAgentic({
     final gen = await generate(
       chat,
       c.prompt,
-      maxTokens: settings.enableThinking ? 3072 : 512,
+      maxTokens: settings.agenticTokenLimit(alwaysThinks: alwaysThinks),
+      startsInThinking: alwaysThinks,
       timeout: const Duration(minutes: 3),
       cancel: cancel,
     );

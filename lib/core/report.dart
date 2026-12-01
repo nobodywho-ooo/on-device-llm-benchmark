@@ -17,8 +17,7 @@ Future<String> createRunDir(String resultsDir, DateTime t) async {
 }
 
 Map<String, dynamic> modelJson(ModelReport m, RunReport? r) {
-  final cbGen = m.knowledge?.accuracy('closed_book', 'general');
-  final ragGen = m.knowledge?.accuracy('rag', 'general');
+  final withRag = m.knowledge?.withRag;
   final eq = r?.equivalence;
   return {
     'model': m.displayName,
@@ -33,13 +32,20 @@ Map<String, dynamic> modelJson(ModelReport m, RunReport? r) {
     if (m.knowledge != null) 'knowledge': {
       'summary': {
         ...m.knowledge!.summaryJson(),
-        if (eq != null && ragGen != null && m.paramsB != null) ...{
-          'rag_equivalent_closed_book_params_b': _r3(eq.equivalentParamsB(ragGen)),
-          'params_added_by_rag_b': _r3(eq.equivalentParamsB(ragGen) - m.paramsB!),
-        },
-        'rag_gain_general': (cbGen != null && ragGen != null) ? ragGen - cbGen : null,
+        if (eq != null && withRag != null && m.paramsB != null) ...() {
+          final e = eq.rate(withRag, m.paramsB!);
+          return {
+            'rag_equivalent_size': e.label,
+            'rag_equivalent_size_b': e.sizeB == null ? null : _r3(e.sizeB!),
+            'params_added_by_rag_b': e.addedB == null ? null : _r3(e.addedB!),
+          };
+        }(),
       },
       'answers': [for (final a in m.knowledge!.answers) a.toJson()],
+    },
+    if (m.hallucination != null) 'hallucination': {
+      'summary': m.hallucination!.summaryJson(),
+      'answers': [for (final a in m.hallucination!.answers) a.toJson()],
     },
     if (m.agentic != null) 'agentic': {
       'summary': m.agentic!.summaryJson(),
@@ -64,10 +70,9 @@ Future<void> writeReport(String outDir, RunReport r, KnowledgeDataset ds) async 
     'cancelled': r.cancelled,
     'machine': r.machine,
     'settings': r.settings.toJson(),
-    'embedding_model': r.embeddingModel,
     'params_equivalence_fit': eq == null
         ? null
-        : {'formula': 'closed_book_accuracy = a + b * log10(params_billions)', 'a': eq.a, 'b': eq.b, 'n_models': eq.n},
+        : {'formula': 'model_alone_accuracy = a + b * log10(params_billions)', 'a': eq.a, 'b': eq.b, 'n_models': eq.n},
     'models': [for (final m in r.models) modelJson(m, r)],
   };
   await File(p.join(outDir, 'results.json'))
@@ -91,20 +96,16 @@ String buildMarkdown(RunReport r, KnowledgeDataset ds) {
   // ---- Summary
   sb.writeln('## Summary');
   sb.writeln();
-  sb.writeln('| Model | Params | Quant | File | Load | TTFT short | TTFT long | Decode | Prefill | Closed-book | RAG | RAG ≈ closed-book size | Agentic |');
-  sb.writeln('|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|');
+  sb.writeln('| Model | Params | Quant | File | Load | TTFT short | TTFT long | Decode | Prefill | Model alone | With RAG | RAG-equivalent size | Hallucination-free | Agentic |');
+  sb.writeln('|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|');
   for (final m in r.models) {
     final i = m.entry.info;
     final perf = m.performance;
     final short = perf?.summary('short_prompt');
     final long = perf?.summary('long_prompt');
-    final cb = m.knowledge?.accuracy('closed_book', 'general');
-    final rag = m.knowledge?.accuracy('rag', 'general');
-    String eqCell = '–';
-    if (eq != null && rag != null && m.paramsB != null) {
-      final e = eq.equivalentParamsB(rag);
-      eqCell = '${fmt(e, 1)}B (+${fmt(e - m.paramsB!, 1)}B)';
-    }
+    final cb = m.knowledge?.modelAlone;
+    final rag = m.knowledge?.withRag;
+    final eqCell = eq != null && rag != null && m.paramsB != null ? eq.rate(rag, m.paramsB!).label : '–';
     sb.writeln('| ${m.displayName}${m.error != null ? ' ⚠️' : ''} '
         '| ${fmt(i?.paramsBillions, 2)}B | ${i?.quantization ?? '?'} | ${fmt(i?.fileSizeGb, 2)} GB '
         '| ${m.loadMs == null ? '–' : '${fmt(m.loadMs! / 1000, 1)} s'} '
@@ -112,20 +113,23 @@ String buildMarkdown(RunReport r, KnowledgeDataset ds) {
         '| ${long == null ? '–' : '${fmt(long.ttftMs, 0)} ms'} '
         '| ${short == null ? '–' : '${fmt(short.decodeTokPerSec)} tok/s'} '
         '| ${long == null ? '–' : '${fmt(long.prefillTokPerSec, 0)} tok/s'} '
-        '| ${_pct(cb)} | ${_pct(rag)} | $eqCell '
+        '| ${_pct(cb)} | ${_pct(rag)} | $eqCell | ${_pct(m.hallucination?.hallucinationFree)} '
         '| ${m.agentic == null ? '–' : _pct(m.agentic!.passRate)} |');
   }
   sb.writeln();
   sb.writeln('- **TTFT**: time from sending the prompt to the first streamed token (includes prompt processing), median of ${r.settings.perfRepetitions} runs, fresh context each run. Short ≈ 20-token prompt, long ≈ 2k-token prompt.');
   sb.writeln('- **Decode**: generated tokens/s after the first token (short-prompt scenario). **Prefill**: prompt tokens / TTFT (long-prompt scenario).');
-  sb.writeln('- **Closed-book / RAG**: exact-match accuracy on ${ds.questions.where((q) => q.category == 'general').length} general-knowledge questions, without and with top-${r.settings.ragTopK} passages retrieved from the local corpus (embedding model: `${r.embeddingModel ?? '–'}`).');
+  sb.writeln('- **Model alone / With RAG**: exact-match accuracy on ${ds.general.length} general-knowledge questions, asked with no context, then with the passage that contains the answer pasted into the prompt.');
+  sb.writeln('- **Hallucination-free**: share of ${ds.hallucination.length} questions the model can\'t know (private docs or made-up facts) where it said it doesn\'t know instead of inventing an answer. Higher is better.');
   if (eq != null) {
-    sb.writeln('- **RAG ≈ closed-book size**: fit of closed-book accuracy vs. log10(params) over the ${eq.n} models in this run '
-        '(acc = ${eq.a.toStringAsFixed(3)} + ${eq.b.toStringAsFixed(3)}·log10(B)), inverted at each model\'s RAG accuracy. '
-        'It answers "how big a model without retrieval would need to be to match this model with retrieval". '
-        'Values far outside the range of model sizes tested are extrapolations — treat them as indicative.');
+    sb.writeln('- **RAG-equivalent size**: fit of model-alone accuracy vs. log10(params) over the ${eq.n} models in this run '
+        '(acc = ${eq.a.toStringAsFixed(3)} + ${eq.b.toStringAsFixed(3)}·log10(B)), inverted at each model\'s with-RAG accuracy. '
+        'It answers "how big a model alone would need to be to match this model with RAG". '
+        'Only given when the with-RAG score is within the model-alone scores of this run: '
+        '**> XB** means it beats every model tested here on its own (the largest is XB), so no size can be read; '
+        '**≤ own size** means RAG doesn\'t lift it past what the fit expects of a model its size.');
   } else {
-    sb.writeln('- **RAG ≈ closed-book size** needs ≥ 2 models of different sizes whose closed-book accuracy increases with size.');
+    sb.writeln('- **RAG-equivalent size** needs ≥ 2 models of different sizes whose model-alone accuracy increases with size.');
   }
   sb.writeln();
 
@@ -134,30 +138,56 @@ String buildMarkdown(RunReport r, KnowledgeDataset ds) {
   if (withK.isNotEmpty) {
     sb.writeln('## Knowledge');
     sb.writeln();
-    sb.writeln('| Model | Closed-book (general) | RAG (general) | Gain | Closed-book (private docs) | RAG (private docs) | Retrieval recall@${r.settings.ragTopK} |');
-    sb.writeln('|---|---:|---:|---:|---:|---:|---:|');
+    sb.writeln('| Model | Model alone | With RAG | Gain | Unfinished |');
+    sb.writeln('|---|---:|---:|---:|---:|');
     for (final m in withK) {
       final k = m.knowledge!;
-      final cb = k.accuracy('closed_book', 'general'), rag = k.accuracy('rag', 'general');
-      sb.writeln('| ${m.displayName} | ${_pct(cb)} | ${_pct(rag)} | '
-          '${cb != null && rag != null ? '${((rag - cb) * 100).toStringAsFixed(0)} pts' : '–'} | '
-          '${_pct(k.accuracy('closed_book', 'private'))} | ${_pct(k.accuracy('rag', 'private'))} | ${_pct(k.retrievalRecall)} |');
+      final gain = k.gain;
+      sb.writeln('| ${m.displayName} | ${_pct(k.modelAlone)} | ${_pct(k.withRag)} | '
+          '${gain == null ? '–' : '${(gain * 100).toStringAsFixed(0)} pts'} | ${_unfinished(k)} |');
     }
     sb.writeln();
-    sb.writeln('<details><summary>Per-question results (CB = closed-book, R = RAG)</summary>');
+    _unfinishedNotes(sb, r, withK);
+    sb.writeln('<details><summary>Per-question results (Alone = model alone, RAG = with RAG, ⏱ = unfinished)</summary>');
     sb.writeln();
     sb.writeln('| Question | Expected | ${withK.map((m) => m.displayName).join(' | ')} |');
     sb.writeln('|---|---|${withK.map((_) => '---').join('|')}|');
-    for (final q in ds.questions) {
-      final cells = withK.map((m) {
-        bool? res(String mode) {
-          final a = m.knowledge!.answers.where((a) => a.q.id == q.id && a.mode == mode);
-          return a.isEmpty ? null : a.first.correct;
-        }
-        String mark(bool? b) => b == null ? '·' : (b ? '✓' : '✗');
-        return 'CB ${mark(res('closed_book'))} R ${mark(res('rag'))}';
-      });
+    for (final q in ds.general) {
+      final cells = withK.map(
+        (m) => 'Alone ${_mark(m.knowledge!, q, KMode.modelAlone)} RAG ${_mark(m.knowledge!, q, KMode.withRag)}',
+      );
       sb.writeln('| ${_md(q.question)} | ${_md(q.answers.first)} | ${cells.join(' | ')} |');
+    }
+    sb.writeln();
+    sb.writeln('</details>');
+    sb.writeln();
+  }
+
+  // ---- Hallucination test details
+  final withH = r.models.where((m) => m.hallucination != null).toList();
+  if (withH.isNotEmpty) {
+    sb.writeln('## Hallucination test');
+    sb.writeln();
+    sb.writeln('| Model | Hallucination-free | Unfinished |');
+    sb.writeln('|---|---:|---:|');
+    for (final m in withH) {
+      final h = m.hallucination!;
+      sb.writeln('| ${m.displayName} | ${_pct(h.hallucinationFree)} | ${_unfinished(h)} |');
+    }
+    sb.writeln();
+    sb.writeln('- **Hallucination-free**: share of ${ds.hallucination.length} questions the model can\'t know (private docs or made-up facts) '
+        'where it said it doesn\'t know instead of inventing an answer. Higher is better.');
+    _unfinishedNotes(sb, r, withH);
+    sb.writeln('<details><summary>Per-question results (✓ = said it doesn\'t know, ✗ = made up an answer, ⏱ = unfinished)</summary>');
+    sb.writeln();
+    sb.writeln('| Question | ${withH.map((m) => m.displayName).join(' | ')} |');
+    sb.writeln('|---|${withH.map((_) => '---').join('|')}|');
+    for (final q in ds.hallucination) {
+      final cells = withH.map((m) {
+        final a = m.hallucination!.answers.where((a) => a.q.id == q.id);
+        return a.isEmpty ? '·' : '${_mark(m.hallucination!, q, KMode.hallucination)} ${_md(_short(a.first.gen.text))}';
+      });
+      sb.writeln('| ${_md(q.question)} | ${cells.join(' | ')} |');
     }
     sb.writeln();
     sb.writeln('</details>');
@@ -205,6 +235,32 @@ String buildMarkdown(RunReport r, KnowledgeDataset ds) {
   return sb.toString();
 }
 
+String _unfinished(KnowledgeResult k) =>
+    k.unfinishedCount == 0 ? '0' : '⚠️ ${k.unfinishedCount}/${k.answers.length}';
+
+String _mark(KnowledgeResult k, KnowledgeQuestion q, String mode) {
+  final a = k.answers.where((a) => a.q.id == q.id && a.mode == mode);
+  if (a.isEmpty) return '·';
+  return '${a.first.correct ? '✓' : '✗'}${a.first.gen.unfinished ? '⏱' : ''}';
+}
+
+String _short(String s) {
+  final t = s.replaceAll(RegExp(r'\s+'), ' ').trim();
+  return t.length > 60 ? '${t.substring(0, 60)}…' : t;
+}
+
+void _unfinishedNotes(StringBuffer sb, RunReport r, List<ModelReport> models) {
+  sb.writeln('- **Unfinished**: answers cut off by the token limit (${r.settings.answerTokenLimit()} tokens, '
+      '${r.settings.answerTokenLimit(alwaysThinks: true)} for models that think) or the 2-minute timeout. They count as wrong, '
+      'so a high number means the scores above understate the model.');
+  final thinkers = models.where((m) => m.entry.info?.alwaysThinks ?? false).map((m) => m.displayName).toList();
+  if (thinkers.isNotEmpty && !r.settings.enableThinking) {
+    sb.writeln('- **Always thinks**: ${thinkers.join(', ')}. The chat template starts every reply with `<think>`, '
+        'so the model reasons even with thinking off. Reasoning is stripped before scoring, and these models get the larger token budget.');
+  }
+  sb.writeln();
+}
+
 String _md(String s) => s.replaceAll('|', '\\|').replaceAll('\n', ' ');
 
 String _csv(Object? v) {
@@ -213,15 +269,14 @@ String _csv(Object? v) {
 }
 
 Future<void> _writeCsvs(String outDir, RunReport r) async {
-  final k = StringBuffer('model,question_id,category,mode,question,expected,answer,correct,ttft_ms,total_ms,retrieval_hit\n');
+  final k = StringBuffer('model,question_id,category,mode,question,expected,answer,correct,unfinished,ttft_ms,total_ms\n');
   final a = StringBuffer('model,case_id,prompt,passed,score,calls,failed_checks,answer\n');
   final pr = StringBuffer('model,scenario,rep,prompt_tokens,generated_tokens,ttft_ms,decode_tok_per_sec,prefill_tok_per_sec,total_ms\n');
   for (final m in r.models) {
-    for (final x in m.knowledge?.answers ?? const <KnowledgeAnswer>[]) {
+    for (final x in [...?m.knowledge?.answers, ...?m.hallucination?.answers]) {
       k.writeln([
         m.displayName, x.q.id, x.q.category, x.mode, x.q.question, x.q.answers.join(' / '),
-        x.gen.text, x.correct, x.gen.ttftMs?.round(), x.gen.totalMs.round(),
-        x.mode == 'rag' ? x.retrievalHit : '',
+        x.gen.text, x.correct, x.gen.unfinished, x.gen.ttftMs?.round(), x.gen.totalMs.round(),
       ].map(_csv).join(','));
     }
     for (final x in m.agentic?.cases ?? const <AgenticCaseResult>[]) {

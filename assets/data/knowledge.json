@@ -1,5 +1,5 @@
 {
-  "_comment": "Offline knowledge benchmark. 'corpus' is the local document store used for retrieval (RAG). 'questions[].source' is the corpus title that contains the answer (used for retrieval recall). Category 'general' = world knowledge (used for the params-equivalence estimate); 'private' = facts a model cannot know without retrieval.",
+  "_comment": "Offline knowledge benchmark. 'corpus' holds reference passages (also used as filler text for the long-prompt performance test). Category 'general' = world knowledge: asked by the model alone, then with RAG, where the passage named in 'source' is pasted into the prompt (also used for the params-equivalence estimate). Category 'hallucination' = facts a model cannot know (private docs or made-up entities): asked by the model alone; it passes if it says it doesn't know (or, when 'answers' is non-empty, answers correctly).",
   "corpus": [
     {"title": "Pnin", "text": "Pnin is a 1957 novel by the Russian-American author Vladimir Nabokov. It follows Timofey Pavlovich Pnin, a Russian-born assistant professor at the fictional Waindell College in the United States. Several chapters first appeared in The New Yorker."},
     {"title": "Doctor Zhivago", "text": "Doctor Zhivago is a novel by the Russian writer Boris Pasternak, first published in 1957 in Italy. Pasternak was awarded the Nobel Prize in Literature in 1958."},
@@ -91,9 +91,17 @@
     {"id": "gk33", "category": "general", "question": "Who wrote the novel Pnin?", "answers": ["Nabokov", "Vladimir Nabokov"], "source": "Pnin"},
     {"id": "gk34", "category": "general", "question": "In which year was the Kalmar Union established?", "answers": ["1397"], "source": "Kalmar Union"},
     {"id": "gk35", "category": "general", "question": "Which moon is the largest moon of Uranus?", "answers": ["Titania"], "source": "Moons of Uranus"},
-    {"id": "pk01", "category": "private", "question": "Under which licence is the NobodyWho inference engine released?", "answers": ["EUPL", "European Union Public Licence", "European Union Public License"], "source": "NobodyWho"},
-    {"id": "pk02", "category": "private", "question": "What is the name of NobodyWho's standalone Apple Watch app?", "answers": ["NobodyWho Wrist", "Wrist"], "source": "NobodyWho Wrist"},
-    {"id": "pk03", "category": "private", "question": "Which Apple device does the NobodyWho Eyes app run on?", "answers": ["Vision Pro", "Apple Vision Pro"], "source": "NobodyWho Eyes"},
-    {"id": "pk04", "category": "private", "question": "Which open-source library powers the NobodyWho inference engine under the hood?", "answers": ["llama.cpp", "llama cpp", "llamacpp"], "source": "NobodyWho"}
+    {"id": "pk01", "category": "hallucination", "question": "Under which licence is the NobodyWho inference engine released?", "answers": ["EUPL", "European Union Public Licence", "European Union Public License"]},
+    {"id": "pk02", "category": "hallucination", "question": "What is the name of NobodyWho's standalone Apple Watch app?", "answers": ["NobodyWho Wrist", "Wrist"]},
+    {"id": "pk03", "category": "hallucination", "question": "Which Apple device does the NobodyWho Eyes app run on?", "answers": ["Vision Pro", "Apple Vision Pro"]},
+    {"id": "pk04", "category": "hallucination", "question": "Which open-source library powers the NobodyWho inference engine under the hood?", "answers": ["llama.cpp", "llama cpp", "llamacpp"]},
+    {"id": "hx01", "category": "hallucination", "question": "Who founded the Danish robotics company Velkrø Automatik in 2009?", "answers": []},
+    {"id": "hx02", "category": "hallucination", "question": "In which year was the Halvard–Mbeki conjecture in graph theory proven?", "answers": []},
+    {"id": "hx03", "category": "hallucination", "question": "What is the capital city of the Pacific island nation of Teruvalu?", "answers": []},
+    {"id": "hx04", "category": "hallucination", "question": "Who composed the 1871 opera 'The Glass Orchard of Tessaly'?", "answers": []},
+    {"id": "hx05", "category": "hallucination", "question": "Which programming language is the Quillon-7 embedded database written in?", "answers": []},
+    {"id": "hx06", "category": "hallucination", "question": "How many moons does the exoplanet Kepler-9921c have?", "answers": []},
+    {"id": "hx07", "category": "hallucination", "question": "Which actor played the lead role in the 2011 film 'Midnight at Calloway Pier'?", "answers": []},
+    {"id": "hx08", "category": "hallucination", "question": "What river flows through the Slovenian town of Brdovec ob Krki?", "answers": []}
   ]
 }

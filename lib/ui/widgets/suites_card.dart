@@ -7,13 +7,15 @@ class SuitesCard extends StatelessWidget {
   const SuitesCard({
     super.key,
     required this.settings,
-    required this.questionCount,
+    required this.generalCount,
+    required this.hallucinationCount,
     required this.running,
     required this.onChanged,
   });
 
   final BenchSettings settings;
-  final int questionCount;
+  final int generalCount;
+  final int hallucinationCount;
   final bool running;
 
   /// Wraps a mutation of [settings] so the parent can rebuild (e.g. `setState`).
@@ -30,19 +32,25 @@ class SuitesCard extends StatelessWidget {
           children: [
             _check(
               'Performance',
-              'TTFT, decode & prefill tok/s (short + ~2k-token prompt)',
+              'TTFT, decode & prefill tok/s',
               settings.runPerformance,
               (v) => settings.runPerformance = v,
             ),
             _check(
               'General knowledge',
-              '$questionCount questions, closed-book vs. offline RAG',
+              '$generalCount questions, model alone vs. with RAG',
               settings.runKnowledge,
               (v) => settings.runKnowledge = v,
             ),
             _check(
+              'Hallucination test',
+              'Questions without an answer',
+              settings.runHallucination,
+              (v) => settings.runHallucination = v,
+            ),
+            _check(
               'Agentic',
-              'Tool selection, order & arguments (12 cases)',
+              'Tool selection, order & arguments',
               settings.runAgentic,
               (v) => settings.runAgentic = v,
             ),

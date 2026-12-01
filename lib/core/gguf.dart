@@ -16,6 +16,10 @@ class GgufInfo {
   final int parameterCount;
   final int tensorCount;
 
+  /// The chat template opens a `<think>` block itself, so the model always
+  /// reasons first, whatever `enable_thinking` says (e.g. LFM2.5).
+  final bool alwaysThinks;
+
   const GgufInfo({
     required this.path,
     required this.fileSizeBytes,
@@ -27,6 +31,7 @@ class GgufInfo {
     required this.blockCount,
     required this.parameterCount,
     required this.tensorCount,
+    this.alwaysThinks = false,
   });
 
   double get paramsBillions => parameterCount / 1e9;
@@ -47,6 +52,7 @@ class GgufInfo {
     'params_billions': double.parse(paramsBillions.toStringAsFixed(3)),
     'bits_per_weight': double.parse(bitsPerWeight.toStringAsFixed(2)),
     'tensor_count': tensorCount,
+    'always_thinks': alwaysThinks,
   };
 }
 
@@ -196,10 +202,18 @@ Future<GgufInfo> readGguf(String path) async {
       blockCount: kv['$arch.block_count'] as int?,
       parameterCount: params,
       tensorCount: nTensors,
+      alwaysThinks: _templateForcesThinking(kv['tokenizer.chat_template'] as String?),
     );
   } finally {
     await raf.close();
   }
+}
+
+/// True when the generation prompt ends with an opening `<think>` tag, e.g.
+/// `{{- "<|im_start|>assistant\n<think>" -}}`.
+bool _templateForcesThinking(String? template) {
+  if (template == null) return false;
+  return RegExp(r'assistant(\\n|\n)<think>').hasMatch(template);
 }
 
 String? _quantFromName(String path) {

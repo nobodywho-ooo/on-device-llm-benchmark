@@ -134,7 +134,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final theme = ShadTheme.of(context);
     final selectedCount = _models.where((m) => m.selected).length;
     final anySuite =
-        settings.runKnowledge || settings.runPerformance || settings.runAgentic;
+        settings.runKnowledge || settings.runHallucination || settings.runPerformance || settings.runAgentic;
     return Scaffold(
       backgroundColor: theme.colorScheme.background,
       body: Column(
@@ -181,7 +181,8 @@ class _HomeScreenState extends State<HomeScreen> {
         const SizedBox(height: 16),
         SuitesCard(
           settings: settings,
-          questionCount: _dataset?.questions.length ?? 0,
+          generalCount: _dataset?.general.length ?? 0,
+          hallucinationCount: _dataset?.hallucination.length ?? 0,
           running: _running,
           onChanged: setState,
         ),

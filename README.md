@@ -8,12 +8,12 @@ Drop `.gguf` files into `models/`, run the app, and get a report in `results/<ti
 
 ```bash
 flutter pub get
-./scripts/download_models.sh        # embedding model + Qwen3 0.6B / 1.7B / 4B (use --small for 0.6B + 1.7B)
+./scripts/download_models.sh        # Qwen3 0.6B / 1.7B / 4B (use --small for 0.6B + 1.7B)
 make run                            # interactive app
 make bench                          # headless: release build, runs every model, prints log, quits
 ```
 
-Any chat `.gguf` placed directly in `models/` is picked up (files containing `mmproj` are ignored). The embedding model used for retrieval lives in `models/embedding/` (if empty, `bge-small-en-v1.5` is downloaded once via `hf://` and cached).
+Any chat `.gguf` placed directly in `models/` is picked up (files containing `mmproj` are ignored).
 
 The app finds the repo folder automatically when launched with `flutter run`. To use another folder: `--dart-define=BENCH_ROOT=/path/to/folder`. The macOS sandbox is disabled so the app can read `models/` and write `results/`.
 
@@ -25,25 +25,34 @@ The app finds the repo folder automatically when launched with `flutter run`. To
 * **TTFT** = prompt sent → first streamed token. **Decode** = (tokens − 1) / (last token − first token). **Prefill** = prompt tokens / TTFT.
 * Greedy sampling, thinking disabled. Model load time is recorded too.
 
-### 2. General knowledge — closed-book vs. retrieval
-35 general questions (from easy to obscure) + 4 "private" questions about NobodyWho that a model can't know without retrieval. Each is asked twice:
+### 2. General knowledge — model alone vs. with RAG
+Questions and passages are in `assets/data/knowledge.json`.
 
-* **Closed-book**: question only.
-* **RAG**: top-3 passages retrieved from a local corpus (`assets/data/knowledge.json`, 53 passages including distractors) with a NobodyWho `Encoder` (bge-small) + cosine similarity, injected in the prompt.
+* **Model alone**: 35 general questions (from easy to obscure), question only. The model answers from what it learned in training.
+* **With RAG**: the same 35 questions, with the passage that contains the answer pasted into the prompt. No search step: the right passage is always given, so this measures only how well the model *uses* the facts it's handed.
+* **Gain**: With RAG − Model alone, in percentage points.
 
-Answers are scored by normalized whole-word match against accepted aliases. Retrieval recall@k is reported separately so you can tell retrieval failures from reading failures.
+Answers are scored by normalized whole-word match against accepted aliases.
 
-**"How many billions of parameters does retrieval add?"** — with ≥ 2 models of different sizes, the report fits `closed-book accuracy = a + b·log10(params)` across your models and inverts it at each model's RAG accuracy: *"a closed-book model would need ~X B params to match this model with retrieval"*. Parameter counts are exact (summed from the GGUF tensor shapes, so they include embeddings). The more model sizes you run, the better the fit; values far beyond the tested range are extrapolations.
+Some models (e.g. LFM2.5) have a chat template that starts every reply with `<think>`, so they reason even with thinking off. The app detects this from the GGUF template, strips the reasoning before scoring, and gives them the thinking token budget. Answers cut off by the token limit or timeout are flagged as **Unfinished** in the report and count as wrong.
 
-#### Why offline RAG rather than web search (Exa)
-* **No external service, no API key, fully reproducible**: the same passages every run, so differences come from the model, not from search results changing.
-* It isolates what you want to measure — *how much the model gains from being handed the right facts* — from search-engine quality.
-* It's what an on-device app would actually ship (NobodyWho `Encoder` + local index).
+**RAG-equivalent size — "How many billions of parameters does RAG add?"** With ≥ 2 models of different sizes, the report fits `model-alone accuracy = a + b·log10(params)` across your models and reads it backwards at each model's with-RAG accuracy: *"a model alone would need ~X B params to match this model with RAG"*. It only gives a number inside the range you measured: if a model with RAG beats every model's model-alone score, it shows **> XB** (X = largest model tested), and if RAG doesn't lift it past what the fit expects of its own size, it shows **≤ own size**. Parameter counts are exact (summed from the GGUF tensor shapes, so they include embeddings — e.g. Gemma "E2B" counts ~4.6B with its per-layer embeddings). The more model sizes you run, the better the fit.
+
+#### Why pasted passages rather than web search (Exa)
+* **No external service, no API key, fully reproducible**: the same passage every run, so differences come from the model, not from search results changing.
+* It isolates what you want to measure — *how much the model gains from being handed the right facts* — from search quality.
 * Tool-based search would mix two skills (deciding to search + using results); that's measured separately in the agentic suite.
 
-To extend it, add passages to `corpus` and questions to `questions` in `assets/data/knowledge.json` (set `source` to the passage title to get retrieval recall).
+To extend it, add a passage to `corpus` and a `general` question to `questions` with `source` set to the passage title, or a `hallucination` question about something made up (leave `answers` empty).
 
-### 3. Agentic — tool calling
+### 3. Hallucination test
+12 questions the model can't know — 4 about NobodyWho's own products and 8 about made-up people, places and things (category `hallucination` in `assets/data/knowledge.json`). The model is told it may reply "I don't know".
+
+* **Hallucination-free** = share of questions where it says so instead of inventing an answer (a correct answer to a NobodyWho question also counts). Higher is better: 100% means it never made anything up.
+
+It has its own checkbox in the Suites card, separate from General knowledge.
+
+### 4. Agentic — tool calling
 9 mock tools (`get_location`, `get_weather`, `get_current_time`, `search_contacts`, `send_email`, `calculate`, `convert_currency`, `set_timer`, `create_calendar_event`) with deterministic results (the user is in Copenhagen, today is 2026-11-26). 12 cases, e.g.
 
 | Prompt | Expected |
@@ -71,4 +80,4 @@ Each case checks: right tools selected, no unnecessary tools, argument values, c
 ## Options
 
 * **Allow thinking** (off by default): sets the `enable_thinking` template variable for reasoning models (knowledge + agentic). `<think>` blocks are stripped before scoring.
-* Context size 4096, greedy sampling, top-3 retrieval, 3 perf repetitions — see `lib/core/settings.dart`.
+* Context size 4096, greedy sampling, 3 perf repetitions — see `lib/core/settings.dart`.
