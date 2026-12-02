@@ -13,6 +13,7 @@ class ModelsCard extends StatelessWidget {
     required this.running,
     required this.onRescan,
     required this.onToggle,
+    required this.onSelectAll,
   });
 
   final List<ModelEntry> models;
@@ -22,13 +23,27 @@ class ModelsCard extends StatelessWidget {
   final VoidCallback onRescan;
   final void Function(ModelEntry model, bool selected) onToggle;
 
+  /// Selects (true) or unselects (false) every readable model. Individual
+  /// checkboxes still work afterwards.
+  final void Function(bool selected) onSelectAll;
+
   @override
   Widget build(BuildContext context) {
+    final selectable = models.where((m) => m.info != null).toList();
+    final allSelected =
+        selectable.isNotEmpty && selectable.every((m) => m.selected);
+
     return ShadCard(
       title: Row(
         children: [
           const Text('Models'),
           const Spacer(),
+          if (selectable.isNotEmpty)
+            ShadButton.ghost(
+              size: ShadButtonSize.sm,
+              onPressed: running ? null : () => onSelectAll(!allSelected),
+              child: Text(allSelected ? 'Unselect all' : 'Select all'),
+            ),
           ShadIconButton.ghost(
             icon: scanning
                 ? const SizedBox.square(

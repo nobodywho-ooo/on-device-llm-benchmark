@@ -33,6 +33,7 @@ class BenchPaths {
 
   String get modelsDir => p.join(root, 'models');
   String get resultsDir => p.join(root, 'results');
+  String get scoreDir => p.join(root, 'score');
 
   Future<void> ensure() async {
     await Directory(modelsDir).create(recursive: true);

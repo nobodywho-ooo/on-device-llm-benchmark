@@ -193,6 +193,7 @@ Future<KnowledgeResult> runKnowledge({
   required CancelToken cancel,
   required void Function(String msg, double progress) onProgress,
   bool alwaysThinks = false,
+  bool startsInThinking = false,
 }) async {
   final answers = <KnowledgeAnswer>[];
   final plan = [
@@ -214,9 +215,9 @@ Future<KnowledgeResult> runKnowledge({
     final chat = nw.Chat(
       model: model,
       systemPrompt: systemPrompt,
-      contextSize: settings.contextSize,
+      contextSize: settings.chatContextSize(alwaysThinks: alwaysThinks),
       templateVariables: settings.templateVariables,
-      sampler: nw.SamplerPresets.greedy(),
+      sampler: benchSampler(settings),
     );
 
     for (final q in questions) {
@@ -230,8 +231,8 @@ Future<KnowledgeResult> runKnowledge({
         chat,
         prompt,
         maxTokens: settings.answerTokenLimit(alwaysThinks: alwaysThinks),
-        startsInThinking: alwaysThinks,
-        timeout: const Duration(minutes: 2),
+        startsInThinking: startsInThinking,
+        timeout: Duration(minutes: settings.thinks(alwaysThinks: alwaysThinks) ? 5 : 2),
         cancel: cancel,
       );
       final correct =
@@ -247,6 +248,12 @@ Future<KnowledgeResult> runKnowledge({
         '[$mode] ${q.id} ${correct ? '✓' : '✗'}  ${_oneLine(gen.text)}',
         done / total,
       );
+
+      final warning = gen.warning();
+
+      if (warning != null) {
+        onProgress('⚠ [$mode] ${q.id}: $warning', done / total);
+      }
     }
   }
 

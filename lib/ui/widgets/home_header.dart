@@ -9,6 +9,9 @@ class HomeHeader extends StatelessWidget {
     required this.canRun,
     required this.enableThinking,
     required this.onThinkingChanged,
+    required this.updateScore,
+    required this.onUpdateScoreChanged,
+    required this.onOpenScores,
     required this.onOpenModels,
     required this.onOpenResults,
     required this.onRun,
@@ -20,6 +23,9 @@ class HomeHeader extends StatelessWidget {
   final bool canRun;
   final bool enableThinking;
   final ValueChanged<bool> onThinkingChanged;
+  final bool updateScore;
+  final ValueChanged<bool> onUpdateScoreChanged;
+  final VoidCallback onOpenScores;
   final VoidCallback onOpenModels;
   final VoidCallback onOpenResults;
   final VoidCallback onRun;
@@ -43,6 +49,12 @@ class HomeHeader extends StatelessWidget {
           ),
           const SizedBox(width: 16),
           ShadButton.outline(
+            leading: const Icon(LucideIcons.chartColumnBig, size: 16),
+            onPressed: onOpenScores,
+            child: const Text('Scores'),
+          ),
+          const SizedBox(width: 8),
+          ShadButton.outline(
             leading: const Icon(LucideIcons.folderOpen, size: 16),
             onPressed: onOpenModels,
             child: const Text('Models folder'),
@@ -58,6 +70,12 @@ class HomeHeader extends StatelessWidget {
             value: enableThinking,
             onChanged: running ? null : onThinkingChanged,
             label: const Text('Allow thinking'),
+          ),
+          const SizedBox(width: 16),
+          ShadSwitch(
+            value: updateScore,
+            onChanged: running ? null : onUpdateScoreChanged,
+            label: const Text('Update score'),
           ),
           const SizedBox(width: 16),
           if (running)

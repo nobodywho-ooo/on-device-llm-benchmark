@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-12-02T14:08:23.394610Z",
+  "weights": {
+    "model_alone": 0.25,
+    "with_rag": 0.25,
+    "hallucination_free": 0.25,
+    "agentic": 0.25
+  },
+  "models": [
+    {
+      "model": "LFM3-1.7B-Q5_K_M",
+      "file": "LFM3-1.7B-Q5_K_M.json",
+      "intelligence_score": 89.4,
+      "intelligence_density": 51.71
+    },
+    {
+      "model": "LFM2.5-2.6B-Q4_K_M",
+      "file": "LFM2.5-2.6B-Q4_K_M.json",
+      "intelligence_score": 82.5,
+      "intelligence_density": 30.59
+    },
+    {
+      "model": "Ministral-3-3B-Reasoning-2512-Q3_K_M",
+      "file": "Ministral-3-3B-Reasoning-2512-Q3_K_M.json",
+      "intelligence_score": 76.2,
+      "intelligence_density": 22.22
+    },
+    {
+      "model": "Bonsai-4B",
+      "file": "Bonsai-4B.json",
+      "intelligence_score": 65.7,
+      "intelligence_density": 16.34
+    },
+    {
+      "model": "dfm-mimir-v1.5-q4_k_m",
+      "file": "dfm-mimir-v1.5-q4_k_m.json",
+      "intelligence_score": 48.3,
+      "intelligence_density": 27.03
+    },
+    {
+      "model": "Qwen3-0.6B-Q4_K_M",
+      "file": "Qwen3-0.6B-Q4_K_M.json",
+      "intelligence_score": 46.8,
+      "intelligence_density": 62.23
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "model": "Qwen3-0.6B-Q4_K_M",
+  "gguf_file": "Qwen3-0.6B-Q4_K_M.gguf",
+  "params_billions": 0.752,
+  "quantization": "Q4_K_M",
+  "architecture": "qwen3",
+  "thinking": true,
+  "reasoning_share": 1.0,
+  "updated_at": "2026-12-02T13:25:29.730479Z",
+  "run": "20261202-142314",
+  "intelligence_score": 46.8,
+  "intelligence_density": 62.25,
+  "components": {
+    "model_alone": 0.4,
+    "with_rag": 0.9714,
+    "hallucination_free": 0.0833,
+    "agentic": 0.4167
+  },
+  "weights": {
+    "model_alone": 0.25,
+    "with_rag": 0.25,
+    "hallucination_free": 0.25,
+    "agentic": 0.25
+  },
+  "formula": "intelligence_score = 100 * sum(weights[k] * components[k]); components are 0-1 shares",
+  "density_formula": "intelligence_density = intelligence_score / params_billions"
+}

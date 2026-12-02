@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "model": "LFM2.5-2.6B-Q4_K_M",
+  "gguf_file": "LFM2.5-2.6B-Q4_K_M.gguf",
+  "params_billions": 2.697,
+  "quantization": "Q4_K_M",
+  "architecture": "lfm2",
+  "thinking": true,
+  "reasoning_share": 1.0,
+  "updated_at": "2026-12-02T14:08:23.385077Z",
+  "run": "20261202-150353",
+  "intelligence_score": 82.5,
+  "intelligence_density": 30.59,
+  "components": {
+    "model_alone": 0.8,
+    "with_rag": 1.0,
+    "hallucination_free": 0.5,
+    "agentic": 1.0
+  },
+  "weights": {
+    "model_alone": 0.25,
+    "with_rag": 0.25,
+    "hallucination_free": 0.25,
+    "agentic": 0.25
+  },
+  "formula": "intelligence_score = 100 * sum(weights[k] * components[k]); components are 0-1 shares",
+  "density_formula": "intelligence_density = intelligence_score / params_billions"
+}

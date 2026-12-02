@@ -72,13 +72,22 @@ class PerfSummary {
   final double ttftMs;
   final double decodeTokPerSec;
   final double prefillTokPerSec;
-  PerfSummary(this.scenario, this.ttftMs, this.decodeTokPerSec, this.prefillTokPerSec);
+  PerfSummary(
+    this.scenario,
+    this.ttftMs,
+    this.decodeTokPerSec,
+    this.prefillTokPerSec,
+  );
 
   Map<String, dynamic> toJson() => {
     'scenario': scenario,
     'median_ttft_ms': ttftMs.isNaN ? null : ttftMs.round(),
-    'median_decode_tok_per_sec': _r(decodeTokPerSec.isNaN ? null : decodeTokPerSec),
-    'median_prefill_tok_per_sec': _r(prefillTokPerSec.isNaN ? null : prefillTokPerSec),
+    'median_decode_tok_per_sec': _r(
+      decodeTokPerSec.isNaN ? null : decodeTokPerSec,
+    ),
+    'median_prefill_tok_per_sec': _r(
+      prefillTokPerSec.isNaN ? null : prefillTokPerSec,
+    ),
   };
 }
 
@@ -91,9 +100,18 @@ class PerfResult {
     final xs = runs.where((r) => r.scenario == scenario && r.error == null);
     return PerfSummary(
       scenario,
-      median([for (final r in xs) if (r.ttftMs != null) r.ttftMs!]),
-      median([for (final r in xs) if (r.decodeTokPerSec != null) r.decodeTokPerSec!]),
-      median([for (final r in xs) if (r.prefillTokPerSec != null) r.prefillTokPerSec!]),
+      median([
+        for (final r in xs)
+          if (r.ttftMs != null) r.ttftMs!,
+      ]),
+      median([
+        for (final r in xs)
+          if (r.decodeTokPerSec != null) r.decodeTokPerSec!,
+      ]),
+      median([
+        for (final r in xs)
+          if (r.prefillTokPerSec != null) r.prefillTokPerSec!,
+      ]),
     );
   }
 
@@ -135,29 +153,48 @@ Future<PerfResult> runPerformance({
     for (var rep = 1; rep <= settings.perfRepetitions; rep++) {
       final chat = freshChat();
       final promptTokens = (await chat.tokenize(s.prompt)).length;
-      final gen = await generate(chat, s.prompt, maxTokens: s.maxTokens, cancel: cancel);
-      final decode = (gen.decodeMs != null && gen.decodeMs! > 0 && gen.chunks > 1)
+      final gen = await generate(
+        chat,
+        s.prompt,
+        maxTokens: s.maxTokens,
+        cancel: cancel,
+      );
+
+      final decode =
+          (gen.decodeMs != null && gen.decodeMs! > 0 && gen.chunks > 1)
           ? (gen.chunks - 1) / (gen.decodeMs! / 1000)
           : null;
+
       final prefill = (gen.ttftMs != null && gen.ttftMs! > 0)
           ? promptTokens / (gen.ttftMs! / 1000)
           : null;
-      runs.add(PerfRun(
-        scenario: s.id,
-        rep: rep,
-        promptTokens: promptTokens,
-        generatedTokens: gen.chunks,
-        ttftMs: gen.ttftMs,
-        decodeTokPerSec: decode,
-        prefillTokPerSec: prefill,
-        totalMs: gen.totalMs,
-        error: gen.error,
-      ));
+
+      runs.add(
+        PerfRun(
+          scenario: s.id,
+          rep: rep,
+          promptTokens: promptTokens,
+          generatedTokens: gen.chunks,
+          ttftMs: gen.ttftMs,
+          decodeTokPerSec: decode,
+          prefillTokPerSec: prefill,
+          totalMs: gen.totalMs,
+          error: gen.error,
+        ),
+      );
+
       done++;
+
       onProgress(
         '[${s.id} #$rep] TTFT ${fmt(gen.ttftMs, 0)} ms · ${fmt(decode)} tok/s · prefill ${fmt(prefill, 0)} tok/s',
         done / total,
       );
+
+      final warning = gen.warning(limitExpected: true);
+
+      if (warning != null) {
+        onProgress('⚠ [${s.id} #$rep]: $warning', done / total);
+      }
     }
   }
   return PerfResult(loadMs, runs);

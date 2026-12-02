@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:desktop_multi_window/desktop_multi_window.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -11,6 +12,7 @@ import 'package:llm_bench/core/paths.dart';
 import 'package:llm_bench/core/runner.dart';
 import 'package:llm_bench/core/settings.dart';
 import 'package:llm_bench/suites/knowledge.dart';
+import 'package:llm_bench/ui/scores/scores_window.dart';
 import 'package:llm_bench/ui/widgets/home_header.dart';
 import 'package:llm_bench/ui/widgets/log_view.dart';
 import 'package:llm_bench/ui/widgets/models_card.dart';
@@ -54,9 +56,19 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _init() async {
-    final raw = await rootBundle.loadString('assets/data/knowledge.json');
-    _dataset = KnowledgeDataset.fromJson(raw);
-    await _scan();
+    // Scan the models directory first and independently of the dataset, so a
+    // dataset load/parse failure never leaves the model list empty.
+    final scan = _scan();
+
+    try {
+      final raw = await rootBundle.loadString('assets/data/knowledge.json');
+      _dataset = KnowledgeDataset.fromJson(raw);
+    } catch (err) {
+      _addLog('Failed to load knowledge dataset: $err');
+    }
+
+    await scan;
+
     if (_autorun && _models.any((m) => m.selected)) {
       await _run();
       exit(0);
@@ -64,12 +76,25 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _scan() async {
-    setState(() => _scanning = true);
-    final models = await scanModels(paths);
-    setState(() {
-      _models = models;
-      _scanning = false;
-    });
+    if (mounted) {
+      setState(() => _scanning = true);
+    }
+
+    try {
+      final models = await scanModels(paths);
+
+      if (!mounted) {
+        return;
+      }
+
+      setState(() => _models = models);
+    } catch (err) {
+      _addLog('Failed to scan ${paths.modelsDir}: $err');
+    } finally {
+      if (mounted) {
+        setState(() => _scanning = false);
+      }
+    }
   }
 
   void _addLog(String line) {
@@ -136,6 +161,27 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _open(String path) => Process.run('open', [path]);
 
+  /// Opens the Scores window, or brings it back if it's already open.
+  Future<void> _openScores() async {
+    try {
+      for (final w in await WindowController.getAll()) {
+        if (w.arguments == scoresWindowArgument) {
+          await w.show();
+
+          return;
+        }
+      }
+      await WindowController.create(
+        const WindowConfiguration(
+          arguments: scoresWindowArgument,
+          hiddenAtLaunch: false,
+        ),
+      );
+    } catch (err) {
+      _addLog('⚠ Could not open the Scores window: $err');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = ShadTheme.of(context);
@@ -156,6 +202,10 @@ class _HomeScreenState extends State<HomeScreen> {
             enableThinking: settings.enableThinking,
             onThinkingChanged: (v) =>
                 setState(() => settings.enableThinking = v),
+            updateScore: settings.updateScore,
+            onUpdateScoreChanged: (v) =>
+                setState(() => settings.updateScore = v),
+            onOpenScores: _openScores,
             onOpenModels: () => _open(paths.modelsDir),
             onOpenResults: () => _open(_lastOutDir ?? paths.resultsDir),
             onRun: _run,
@@ -188,6 +238,13 @@ class _HomeScreenState extends State<HomeScreen> {
           running: _running,
           onRescan: _scan,
           onToggle: (m, v) => setState(() => m.selected = v),
+          onSelectAll: (v) => setState(() {
+            for (final m in _models) {
+              if (m.info != null) {
+                m.selected = v;
+              }
+            }
+          }),
         ),
         const SizedBox(height: 16),
         SuitesCard(

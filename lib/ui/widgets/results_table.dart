@@ -13,7 +13,6 @@ class ResultsTable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = ShadTheme.of(context);
     final eq = report.equivalence;
     const headers = [
       'Model',
@@ -88,15 +87,6 @@ class ResultsTable extends StatelessWidget {
                 ],
             ],
           ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          eq == null
-              ? 'RAG-equivalent size needs ≥ 2 models of different sizes (model-alone accuracy must grow with size).'
-              : 'RAG-equivalent size: size a model alone would need to match the with-RAG accuracy, from a log-linear fit over ${eq.n} models '
-              '("> XB": beyond the largest model tested). '
-                    'Hallucination-free: share of unknowable questions where the model did not invent an answer (higher is better). Full details in report.md / results.json.',
-          style: theme.textTheme.muted,
         ),
       ],
     );

@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "model": "LFM3-1.7B-Q5_K_M",
+  "gguf_file": "LFM3-1.7B-Q5_K_M.gguf",
+  "params_billions": 1.729,
+  "quantization": "Q5_K_M",
+  "architecture": "lfm3",
+  "thinking": true,
+  "reasoning_share": 1.0,
+  "updated_at": "2026-12-02T14:03:30.230152Z",
+  "run": "20261202-145706",
+  "intelligence_score": 89.4,
+  "intelligence_density": 51.71,
+  "components": {
+    "model_alone": 0.7429,
+    "with_rag": 1.0,
+    "hallucination_free": 0.8333,
+    "agentic": 1.0
+  },
+  "weights": {
+    "model_alone": 0.25,
+    "with_rag": 0.25,
+    "hallucination_free": 0.25,
+    "agentic": 0.25
+  },
+  "formula": "intelligence_score = 100 * sum(weights[k] * components[k]); components are 0-1 shares",
+  "density_formula": "intelligence_density = intelligence_score / params_billions"
+}

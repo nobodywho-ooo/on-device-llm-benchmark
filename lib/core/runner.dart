@@ -7,6 +7,7 @@ import 'package:llm_bench/core/generate.dart';
 import 'package:llm_bench/core/gguf.dart';
 import 'package:llm_bench/core/paths.dart';
 import 'package:llm_bench/core/report.dart';
+import 'package:llm_bench/core/score.dart';
 import 'package:llm_bench/core/settings.dart';
 import 'package:llm_bench/suites/agentic/agentic.dart';
 import 'package:llm_bench/suites/knowledge.dart';
@@ -145,6 +146,7 @@ class BenchRunner {
         mr.loadMs = sw.elapsedMilliseconds.toDouble();
         log('Loaded in ${mr.loadMs!.round()} ms');
         final alwaysThinks = entry.info?.alwaysThinks ?? false;
+        final startsInThinking = entry.info?.startsInThinking(thinkingEnabled: settings.enableThinking) ?? false;
 
         if (alwaysThinks && !settings.enableThinking) {
           log(
@@ -177,6 +179,7 @@ class BenchRunner {
             model: model,
             modes: const [KMode.modelAlone, KMode.withRag],
             alwaysThinks: alwaysThinks,
+            startsInThinking: startsInThinking,
             dataset: dataset,
             settings: settings,
             cancel: cancel,
@@ -198,6 +201,7 @@ class BenchRunner {
             model: model,
             modes: const [KMode.hallucination],
             alwaysThinks: alwaysThinks,
+            startsInThinking: startsInThinking,
             dataset: dataset,
             settings: settings,
             cancel: cancel,
@@ -217,6 +221,7 @@ class BenchRunner {
           mr.agentic = await runAgentic(
             model: model,
             alwaysThinks: alwaysThinks,
+            startsInThinking: startsInThinking,
             settings: settings,
             cancel: cancel,
             onProgress: (m, p) {
@@ -251,6 +256,14 @@ class BenchRunner {
     report.finishedAt = DateTime.now();
 
     await writeReport(outDir, report, dataset);
+
+    if (settings.updateScore) {
+      log('');
+
+      for (final line in await writeScores(paths.scoreDir, report, outDir)) {
+        log(line);
+      }
+    }
 
     progress(
       report.cancelled ? 'Cancelled — partial results saved' : 'Done',

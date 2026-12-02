@@ -90,7 +90,8 @@ String buildMarkdown(RunReport r, KnowledgeDataset ds) {
   sb.writeln();
   sb.writeln('Machine: ${r.machine['cpu']}, ${r.machine['memory_gb']} GB RAM · ${r.machine['os']}  ');
   sb.writeln('Engine: NobodyWho (llama.cpp, Metal) · thinking ${r.settings.enableThinking ? 'on' : 'off'} · '
-      'context ${r.settings.contextSize} · greedy sampling${r.cancelled ? ' · **run cancelled (partial)**' : ''}');
+      'context ${r.settings.contextSize} (${r.settings.thinkingContextSize} when reasoning) · '
+      '${r.settings.samplingDescription} sampling${r.cancelled ? ' · **run cancelled (partial)**' : ''}');
   sb.writeln();
 
   // ---- Summary
@@ -251,7 +252,7 @@ String _short(String s) {
 
 void _unfinishedNotes(StringBuffer sb, RunReport r, List<ModelReport> models) {
   sb.writeln('- **Unfinished**: answers cut off by the token limit (${r.settings.answerTokenLimit()} tokens, '
-      '${r.settings.answerTokenLimit(alwaysThinks: true)} for models that think) or the 2-minute timeout. They count as wrong, '
+      '${r.settings.answerTokenLimit(alwaysThinks: true)} for models that think) or the timeout (2 min, 5 min when reasoning). They count as wrong, '
       'so a high number means the scores above understate the model.');
   final thinkers = models.where((m) => m.entry.info?.alwaysThinks ?? false).map((m) => m.displayName).toList();
   if (thinkers.isNotEmpty && !r.settings.enableThinking) {

@@ -20,6 +20,16 @@ class GgufInfo {
   /// reasons first, whatever `enable_thinking` says (e.g. LFM2.5).
   final bool alwaysThinks;
 
+  /// The chat template opens `<think>` itself when thinking is enabled
+  /// (Qwen3.5, MiniCPM5, LFM3, …), so with *Allow thinking* on the reply
+  /// starts inside the reasoning block, with no opening tag.
+  final bool opensThinkWhenEnabled;
+
+  /// Whether this model's reply starts inside a reasoning block it never
+  /// opened itself, given the thinking setting.
+  bool startsInThinking({required bool thinkingEnabled}) =>
+      alwaysThinks || (thinkingEnabled && opensThinkWhenEnabled);
+
   const GgufInfo({
     required this.path,
     required this.fileSizeBytes,
@@ -32,6 +42,7 @@ class GgufInfo {
     required this.parameterCount,
     required this.tensorCount,
     this.alwaysThinks = false,
+    this.opensThinkWhenEnabled = false,
   });
 
   double get paramsBillions => parameterCount / 1e9;
@@ -53,6 +64,7 @@ class GgufInfo {
     'bits_per_weight': double.parse(bitsPerWeight.toStringAsFixed(2)),
     'tensor_count': tensorCount,
     'always_thinks': alwaysThinks,
+    'opens_think_when_enabled': opensThinkWhenEnabled,
   };
 }
 
@@ -203,6 +215,7 @@ Future<GgufInfo> readGguf(String path) async {
       parameterCount: params,
       tensorCount: nTensors,
       alwaysThinks: _templateForcesThinking(kv['tokenizer.chat_template'] as String?),
+      opensThinkWhenEnabled: _templateOpensThink(kv['tokenizer.chat_template'] as String?),
     );
   } finally {
     await raf.close();
@@ -213,7 +226,19 @@ Future<GgufInfo> readGguf(String path) async {
 /// `{{- "<|im_start|>assistant\n<think>" -}}`.
 bool _templateForcesThinking(String? template) {
   if (template == null) return false;
-  return RegExp(r'assistant(\\n|\n)<think>').hasMatch(template);
+  // An opener followed (after blank lines) by its closer is an empty, already
+  // finished block — the template's way of turning thinking off (Bonsai,
+  // Qwen3 with enable_thinking=false) — so it doesn't count.
+  return RegExp(r'assistant(?:\\n|\n)<think>(?!(?:\\n|\s)*</think>)').hasMatch(template);
+}
+
+/// True when the generation-prompt part of the template writes an unclosed
+/// `<think>` in any branch, e.g. `{%- if enable_thinking %}{{- '<think>\n' }}`.
+bool _templateOpensThink(String? template) {
+  if (template == null) return false;
+  final at = template.lastIndexOf('add_generation_prompt');
+  if (at < 0) return false;
+  return RegExp(r'<think>(?!(?:\\n|\s)*</think>)').hasMatch(template.substring(at));
 }
 
 String? _quantFromName(String path) {

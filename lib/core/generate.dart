@@ -2,7 +2,14 @@ import 'dart:async';
 
 import 'package:nobodywho/nobodywho.dart' as nw;
 
+import 'package:llm_bench/core/settings.dart';
 import 'package:llm_bench/utils/text_utils.dart';
+
+/// Sampler for the knowledge and agentic suites (see
+/// [BenchSettings.samplingDescription]). Null lets NobodyWho use the model's
+/// own sampling, read from the GGUF's `general.sampling.*` metadata.
+nw.SamplerConfig? benchSampler(BenchSettings settings) =>
+    settings.enableThinking ? null : nw.SamplerPresets.greedy();
 
 /// Cooperative cancellation shared by the runner and the UI.
 class CancelToken {
@@ -31,6 +38,8 @@ class GenResult {
   final bool hitLimit;
   final bool timedOut;
   final bool startsInThinking;
+  final int? maxTokens;
+  final Duration timeout;
   final String? error;
 
   GenResult({
@@ -42,14 +51,48 @@ class GenResult {
     required this.hitLimit,
     required this.timedOut,
     this.startsInThinking = false,
+    this.maxTokens,
+    this.timeout = const Duration(minutes: 3),
     this.error,
   });
 
   String get text => stripThinking(raw, startsInThinking: startsInThinking);
 
+  /// The model actually reasoned (non-empty reasoning block), as opposed to a
+  /// template's empty `<think></think>` or a model that ignores thinking.
+  bool get reasoned => splitThinking(raw, startsInThinking: startsInThinking).reasoning.isNotEmpty;
+
   /// Generation was cut off (token limit or timeout) before the model
   /// finished, so [text] may be partial or empty.
   bool get unfinished => hitLimit || timedOut;
+
+  /// Why this answer can't be trusted, for the live log; null if it's fine.
+  /// [limitExpected]: hitting [maxTokens] is normal (performance runs).
+  String? warning({bool limitExpected = false}) {
+    if (error != null) {
+      return 'generation error: $error';
+    }
+
+    if (timedOut) {
+      return 'timed out after ${timeout.inSeconds} s ($chunks tokens streamed)'
+          '${text.isEmpty ? ', no answer produced' : ', answer may be incomplete'}';
+    }
+
+    if (hitLimit && !limitExpected) {
+      return 'stopped at the $maxTokens-token limit'
+          '${text.isEmpty ? ', no answer produced (still reasoning?)' : ', answer may be incomplete'}';
+    }
+
+    if (chunks == 0) {
+      return 'nothing was streamed';
+    }
+
+    if (text.isEmpty && !limitExpected) {
+      return 'no answer text after removing the reasoning';
+    }
+
+    return null;
+  }
 }
 
 /// Sends [prompt] to [chat], streaming tokens and measuring timing.
@@ -114,6 +157,8 @@ Future<GenResult> generate(
     hitLimit: hitLimit,
     timedOut: timedOut,
     startsInThinking: startsInThinking,
+    maxTokens: maxTokens,
+    timeout: timeout,
     error: error,
   );
 }
