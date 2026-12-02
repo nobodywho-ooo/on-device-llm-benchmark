@@ -7,15 +7,28 @@
   "architecture": "mistral3",
   "thinking": false,
   "reasoning_share": 0.0,
-  "updated_at": "2026-12-02T14:08:23.387033Z",
-  "run": "20261202-150353",
-  "intelligence_score": 76.2,
-  "intelligence_density": 22.22,
+  "reasoning_by_suite": {
+    "agentic": {
+      "reasoned": 0,
+      "answers": 27
+    }
+  },
+  "updated_at": "2026-12-02T14:45:28.006843Z",
+  "run": "20261202-153724",
+  "component_runs": {
+    "model_alone": "20261202-150353",
+    "with_rag": "20261202-150353",
+    "hallucination_free": "20261202-150353",
+    "agentic": "20261202-153724"
+  },
+  "agentic_suite_version": 2,
+  "intelligence_score": 74.3,
+  "intelligence_density": 21.68,
   "components": {
     "model_alone": 0.7143,
     "with_rag": 1.0,
     "hallucination_free": 0.6667,
-    "agentic": 0.6667
+    "agentic": 0.5926
   },
   "weights": {
     "model_alone": 0.25,

@@ -7,15 +7,28 @@
   "architecture": "qwen3",
   "thinking": true,
   "reasoning_share": 1.0,
-  "updated_at": "2026-12-02T13:25:29.730479Z",
-  "run": "20261202-142314",
-  "intelligence_score": 46.8,
-  "intelligence_density": 62.25,
+  "reasoning_by_suite": {
+    "agentic": {
+      "reasoned": 27,
+      "answers": 27
+    }
+  },
+  "updated_at": "2026-12-02T14:45:27.997453Z",
+  "run": "20261202-153724",
+  "component_runs": {
+    "model_alone": "20261202-142314",
+    "with_rag": "20261202-142314",
+    "hallucination_free": "20261202-142314",
+    "agentic": "20261202-153724"
+  },
+  "agentic_suite_version": 2,
+  "intelligence_score": 46.6,
+  "intelligence_density": 61.94,
   "components": {
     "model_alone": 0.4,
     "with_rag": 0.9714,
     "hallucination_free": 0.0833,
-    "agentic": 0.4167
+    "agentic": 0.4074
   },
   "weights": {
     "model_alone": 0.25,

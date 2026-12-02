@@ -7,15 +7,28 @@
   "architecture": "lfm3",
   "thinking": true,
   "reasoning_share": 1.0,
-  "updated_at": "2026-12-02T14:03:30.230152Z",
-  "run": "20261202-145706",
-  "intelligence_score": 89.4,
-  "intelligence_density": 51.71,
+  "reasoning_by_suite": {
+    "agentic": {
+      "reasoned": 27,
+      "answers": 27
+    }
+  },
+  "updated_at": "2026-12-02T14:45:28.002091Z",
+  "run": "20261202-153724",
+  "component_runs": {
+    "model_alone": "20261202-145706",
+    "with_rag": "20261202-145706",
+    "hallucination_free": "20261202-145706",
+    "agentic": "20261202-153724"
+  },
+  "agentic_suite_version": 2,
+  "intelligence_score": 86.6,
+  "intelligence_density": 50.11,
   "components": {
     "model_alone": 0.7429,
     "with_rag": 1.0,
     "hallucination_free": 0.8333,
-    "agentic": 1.0
+    "agentic": 0.8889
   },
   "weights": {
     "model_alone": 0.25,

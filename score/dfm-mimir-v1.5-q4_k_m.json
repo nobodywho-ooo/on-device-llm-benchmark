@@ -7,15 +7,28 @@
   "architecture": "hrm_text",
   "thinking": false,
   "reasoning_share": 0.012,
-  "updated_at": "2026-12-02T13:28:42.135568Z",
-  "run": "20261202-142724",
-  "intelligence_score": 48.3,
-  "intelligence_density": 27.05,
+  "reasoning_by_suite": {
+    "agentic": {
+      "reasoned": 0,
+      "answers": 27
+    }
+  },
+  "updated_at": "2026-12-02T14:45:28.000324Z",
+  "run": "20261202-153724",
+  "component_runs": {
+    "model_alone": "20261202-142724",
+    "with_rag": "20261202-142724",
+    "hallucination_free": "20261202-142724",
+    "agentic": "20261202-153724"
+  },
+  "agentic_suite_version": 2,
+  "intelligence_score": 44.6,
+  "intelligence_density": 24.98,
   "components": {
     "model_alone": 0.6286,
     "with_rag": 0.9714,
     "hallucination_free": 0.0,
-    "agentic": 0.3333
+    "agentic": 0.1852
   },
   "weights": {
     "model_alone": 0.25,
