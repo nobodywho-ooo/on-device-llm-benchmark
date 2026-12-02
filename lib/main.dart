@@ -7,16 +7,19 @@ import 'package:llm_bench/ui/scores/scores_window.dart';
 
 void main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
+
   // Windows opened with desktop_multi_window start with
   // ['multi_window', <windowId>, <argument>].
   if (args.firstOrNull == 'multi_window' &&
       args.length >= 3 &&
       args[2] == scoresWindowArgument) {
     runApp(const ScoresApp());
+
     return;
   }
 
   await NobodyWho.init();
+
   runApp(const BenchApp());
 }
 

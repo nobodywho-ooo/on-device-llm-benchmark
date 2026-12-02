@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-02T14:45:28.013780Z",
+  "updated_at": "2026-12-02T15:03:02.843310Z",
   "weights": {
     "model_alone": 0.25,
     "with_rag": 0.25,
@@ -15,6 +15,12 @@
       "intelligence_density": 50.09
     },
     {
+      "model": "gemma-4-E2B-it-Q4_K_M",
+      "file": "gemma-4-E2B-it-Q4_K_M.json",
+      "intelligence_score": 82.1,
+      "intelligence_density": 17.67
+    },
+    {
       "model": "LFM2.5-2.6B-Q4_K_M",
       "file": "LFM2.5-2.6B-Q4_K_M.json",
       "intelligence_score": 78.8,
@@ -25,12 +31,6 @@
       "file": "Ministral-3-3B-Reasoning-2512-Q3_K_M.json",
       "intelligence_score": 74.3,
       "intelligence_density": 21.67
-    },
-    {
-      "model": "Bonsai-4B",
-      "file": "Bonsai-4B.json",
-      "intelligence_score": 65.7,
-      "intelligence_density": 16.34
     },
     {
       "model": "Qwen3-0.6B-Q4_K_M",

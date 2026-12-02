@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "model": "gemma-4-E2B-it-Q4_K_M",
+  "gguf_file": "gemma-4-E2B-it-Q4_K_M.gguf",
+  "params_billions": 4.647,
+  "quantization": "Q4_K_M",
+  "architecture": "gemma4",
+  "thinking": true,
+  "reasoning_share": 0.505,
+  "reasoning_by_suite": {
+    "knowledge": {
+      "reasoned": 16,
+      "answers": 70
+    },
+    "hallucination": {
+      "reasoned": 12,
+      "answers": 12
+    },
+    "agentic": {
+      "reasoned": 27,
+      "answers": 27
+    }
+  },
+  "updated_at": "2026-12-02T15:03:02.836970Z",
+  "run": "20261202-154801",
+  "component_runs": {
+    "model_alone": "20261202-154801",
+    "with_rag": "20261202-154801",
+    "hallucination_free": "20261202-154801",
+    "agentic": "20261202-154801"
+  },
+  "agentic_suite_version": 2,
+  "intelligence_score": 82.1,
+  "intelligence_density": 17.66,
+  "components": {
+    "model_alone": 0.8857,
+    "with_rag": 1.0,
+    "hallucination_free": 0.9167,
+    "agentic": 0.4815
+  },
+  "weights": {
+    "model_alone": 0.25,
+    "with_rag": 0.25,
+    "hallucination_free": 0.25,
+    "agentic": 0.25
+  },
+  "formula": "intelligence_score = 100 * sum(weights[k] * components[k]); components are 0-1 shares",
+  "density_formula": "intelligence_density = intelligence_score / params_billions"
+}
