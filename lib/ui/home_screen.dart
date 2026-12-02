@@ -84,8 +84,13 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _run() async {
     final selected = _models.where((m) => m.selected).toList();
-    if (selected.isEmpty || _dataset == null) return;
+
+    if (selected.isEmpty || _dataset == null) {
+      return;
+    }
+
     final cancel = CancelToken();
+
     setState(() {
       _running = true;
       _cancel = cancel;
@@ -93,6 +98,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _progress = 0;
       _pane = _Pane.log;
     });
+
     try {
       final runner = BenchRunner(
         paths: paths,
@@ -106,6 +112,7 @@ class _HomeScreenState extends State<HomeScreen> {
         }),
       );
       final (report, outDir) = await runner.run(selected);
+
       setState(() {
         _lastReport = report;
         _lastOutDir = outDir;
@@ -134,7 +141,10 @@ class _HomeScreenState extends State<HomeScreen> {
     final theme = ShadTheme.of(context);
     final selectedCount = _models.where((m) => m.selected).length;
     final anySuite =
-        settings.runKnowledge || settings.runHallucination || settings.runPerformance || settings.runAgentic;
+        settings.runKnowledge ||
+        settings.runHallucination ||
+        settings.runPerformance ||
+        settings.runAgentic;
     return Scaffold(
       backgroundColor: theme.colorScheme.background,
       body: Column(
@@ -144,7 +154,8 @@ class _HomeScreenState extends State<HomeScreen> {
             selectedCount: selectedCount,
             canRun: selectedCount > 0 && anySuite,
             enableThinking: settings.enableThinking,
-            onThinkingChanged: (v) => setState(() => settings.enableThinking = v),
+            onThinkingChanged: (v) =>
+                setState(() => settings.enableThinking = v),
             onOpenModels: () => _open(paths.modelsDir),
             onOpenResults: () => _open(_lastOutDir ?? paths.resultsDir),
             onRun: _run,

@@ -32,7 +32,8 @@ class ModelReport {
   String? error;
   ModelReport(this.entry);
 
-  String get displayName => entry.fileName.replaceAll(RegExp(r'\.gguf$', caseSensitive: false), '');
+  String get displayName =>
+      entry.fileName.replaceAll(RegExp(r'\.gguf$', caseSensitive: false), '');
   double? get paramsB => entry.info?.paramsBillions;
 }
 
@@ -107,39 +108,53 @@ class BenchRunner {
     log('Results → $outDir');
 
     for (var mi = 0; mi < models.length; mi++) {
-      if (cancel.isCancelled) break;
+      if (cancel.isCancelled) {
+        break;
+      }
+
       final entry = models[mi];
       final mr = ModelReport(entry);
       report.models.add(mr);
       final base = mi / models.length;
       final span = 1 / models.length;
+
       final suites = [
         if (settings.runPerformance) 'perf',
         if (settings.runKnowledge) 'knowledge',
         if (settings.runHallucination) 'hallucination',
         if (settings.runAgentic) 'agentic',
       ];
+
       void suiteProgress(int idx, String label, double p) => progress(
         '${entry.fileName} · $label',
         base + span * ((idx + p) / (suites.isEmpty ? 1 : suites.length)),
       );
 
       log('');
-      log('━━ ${entry.fileName}  (${entry.info?.paramsBillions.toStringAsFixed(2)}B params, ${entry.info?.quantization})');
+      log(
+        '━━ ${entry.fileName}  (${entry.info?.paramsBillions.toStringAsFixed(2)}B params, ${entry.info?.quantization})',
+      );
       nw.Model? model;
+
       try {
         progress('Loading ${entry.fileName}…', base);
         final sw = Stopwatch()..start();
+
         model = await nw.Model.load(modelPath: entry.file.path, useGpu: true);
+
         mr.loadMs = sw.elapsedMilliseconds.toDouble();
         log('Loaded in ${mr.loadMs!.round()} ms');
         final alwaysThinks = entry.info?.alwaysThinks ?? false;
+
         if (alwaysThinks && !settings.enableThinking) {
-          log('  Note: this model\'s chat template always starts with <think>, so it reasons even with thinking off. '
-              'Reasoning is stripped and it gets the thinking token budget.');
+          log(
+            '  Note: this model\'s chat template always starts with <think>, so it reasons even with thinking off. '
+            'Reasoning is stripped and it gets the thinking token budget.',
+          );
         }
 
         var si = 0;
+
         if (settings.runPerformance) {
           log('▸ Performance');
           mr.performance = await runPerformance(
@@ -155,6 +170,7 @@ class BenchRunner {
           );
           si++;
         }
+
         if (settings.runKnowledge) {
           log('▸ General knowledge (model alone, with RAG)');
           mr.knowledge = await runKnowledge(
@@ -170,9 +186,12 @@ class BenchRunner {
             },
           );
           final k = mr.knowledge!;
-          log('  model alone ${_pct(k.modelAlone)} → with RAG ${_pct(k.withRag)}');
+          log(
+            '  model alone ${_pct(k.modelAlone)} → with RAG ${_pct(k.withRag)}',
+          );
           si++;
         }
+
         if (settings.runHallucination) {
           log('▸ Hallucination test');
           mr.hallucination = await runKnowledge(
@@ -187,9 +206,12 @@ class BenchRunner {
               suiteProgress(si, 'hallucination test', p);
             },
           );
-          log('  hallucination-free ${_pct(mr.hallucination!.hallucinationFree)}');
+          log(
+            '  hallucination-free ${_pct(mr.hallucination!.hallucinationFree)}',
+          );
           si++;
         }
+
         if (settings.runAgentic) {
           log('▸ Agentic (tool calling)');
           mr.agentic = await runAgentic(
@@ -214,24 +236,34 @@ class BenchRunner {
       } finally {
         model?.dispose();
       }
+
       await writeModelPartial(outDir, mr);
     }
 
     report.cancelled = report.cancelled || cancel.isCancelled;
+
     report.equivalence = ParamsEquivalence.fit([
       for (final m in report.models)
         if (m.paramsB != null && m.knowledge?.modelAlone != null)
           (m.paramsB!, m.knowledge!.modelAlone!),
     ]);
+
     report.finishedAt = DateTime.now();
+
     await writeReport(outDir, report, dataset);
-    progress(report.cancelled ? 'Cancelled — partial results saved' : 'Done', 1);
+
+    progress(
+      report.cancelled ? 'Cancelled — partial results saved' : 'Done',
+      1,
+    );
     log('');
     log('Saved: ${p.join(outDir, 'report.md')}');
+
     return (report, outDir);
   }
 
-  String _longContext() => [for (final d in dataset.corpus) '${d.title}. ${d.text}'].join('\n');
+  String _longContext() =>
+      [for (final d in dataset.corpus) '${d.title}. ${d.text}'].join('\n');
 }
 
 String _pct(double? v) => v == null ? '–' : '${(v * 100).toStringAsFixed(0)}%';

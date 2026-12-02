@@ -22,7 +22,13 @@ class KnowledgeQuestion {
   final String question;
   final List<String> answers;
   final String? source;
-  KnowledgeQuestion(this.id, this.category, this.question, this.answers, this.source);
+  KnowledgeQuestion(
+    this.id,
+    this.category,
+    this.question,
+    this.answers,
+    this.source,
+  );
 }
 
 class KnowledgeDataset {
@@ -30,20 +36,28 @@ class KnowledgeDataset {
   final List<KnowledgeQuestion> questions;
   KnowledgeDataset(this.corpus, this.questions);
 
-  Iterable<KnowledgeQuestion> get general => questions.where((q) => q.category == 'general');
-  Iterable<KnowledgeQuestion> get hallucination => questions.where((q) => q.category == 'hallucination');
+  Iterable<KnowledgeQuestion> get general =>
+      questions.where((q) => q.category == 'general');
+  Iterable<KnowledgeQuestion> get hallucination =>
+      questions.where((q) => q.category == 'hallucination');
 
   KnowledgeDoc? passageFor(KnowledgeQuestion q) {
     for (final d in corpus) {
-      if (d.title == q.source) return d;
+      if (d.title == q.source) {
+        return d;
+      }
     }
+
     return null;
   }
 
   factory KnowledgeDataset.fromJson(String source) {
     final j = jsonDecode(source) as Map<String, dynamic>;
     final ds = KnowledgeDataset(
-      [for (final d in j['corpus'] as List) KnowledgeDoc(d['title'] as String, d['text'] as String)],
+      [
+        for (final d in j['corpus'] as List)
+          KnowledgeDoc(d['title'] as String, d['text'] as String),
+      ],
       [
         for (final q in j['questions'] as List)
           KnowledgeQuestion(
@@ -55,11 +69,15 @@ class KnowledgeDataset {
           ),
       ],
     );
+
     for (final q in ds.general) {
       if (ds.passageFor(q) == null) {
-        throw FormatException('Question ${q.id}: no corpus passage titled "${q.source}"');
+        throw FormatException(
+          'Question ${q.id}: no corpus passage titled "${q.source}"',
+        );
       }
     }
+
     return ds;
   }
 }
@@ -115,7 +133,9 @@ class KnowledgeAnswer {
     'category': q.category,
     'mode': mode,
     'question': q.question,
-    'expected': mode == KMode.hallucination ? ["I don't know", ...q.answers] : q.answers,
+    'expected': mode == KMode.hallucination
+        ? ["I don't know", ...q.answers]
+        : q.answers,
     'answer': gen.text,
     'raw': gen.raw,
     'correct': correct,
@@ -132,19 +152,26 @@ class KnowledgeResult {
 
   double? rate(String mode) {
     final xs = answers.where((a) => a.mode == mode);
-    if (xs.isEmpty) return null;
+
+    if (xs.isEmpty) {
+      return null;
+    }
+
     return xs.where((a) => a.correct).length / xs.length;
   }
 
   double? get modelAlone => rate(KMode.modelAlone);
   double? get withRag => rate(KMode.withRag);
+
   /// Share of hallucination-test questions where the model did not invent an
   /// answer. Higher is better.
   double? get hallucinationFree => rate(KMode.hallucination);
+
   /// Answers cut off by the token limit or timeout (scored as wrong).
   int get unfinishedCount => answers.where((a) => a.gen.unfinished).length;
 
-  double? get gain => modelAlone != null && withRag != null ? withRag! - modelAlone! : null;
+  double? get gain =>
+      modelAlone != null && withRag != null ? withRag! - modelAlone! : null;
 
   Map<String, dynamic> summaryJson() => {
     if (modelAlone != null) 'model_alone': modelAlone,
@@ -169,10 +196,16 @@ Future<KnowledgeResult> runKnowledge({
 }) async {
   final answers = <KnowledgeAnswer>[];
   final plan = [
-    if (modes.contains(KMode.modelAlone)) (KMode.modelAlone, modelAloneSystemPrompt, dataset.general.toList()),
-    if (modes.contains(KMode.withRag)) (KMode.withRag, withRagSystemPrompt, dataset.general.toList()),
+    if (modes.contains(KMode.modelAlone))
+      (KMode.modelAlone, modelAloneSystemPrompt, dataset.general.toList()),
+    if (modes.contains(KMode.withRag))
+      (KMode.withRag, withRagSystemPrompt, dataset.general.toList()),
     if (modes.contains(KMode.hallucination))
-      (KMode.hallucination, hallucinationSystemPrompt, dataset.hallucination.toList()),
+      (
+        KMode.hallucination,
+        hallucinationSystemPrompt,
+        dataset.hallucination.toList(),
+      ),
   ];
   final total = plan.fold<int>(0, (s, p) => s + p.$3.length);
   var done = 0;
@@ -185,9 +218,14 @@ Future<KnowledgeResult> runKnowledge({
       templateVariables: settings.templateVariables,
       sampler: nw.SamplerPresets.greedy(),
     );
+
     for (final q in questions) {
       await chat.resetHistory();
-      final prompt = mode == KMode.withRag ? ragPrompt(q.question, dataset.passageFor(q)!) : q.question;
+
+      final prompt = mode == KMode.withRag
+          ? ragPrompt(q.question, dataset.passageFor(q)!)
+          : q.question;
+
       final gen = await generate(
         chat,
         prompt,
@@ -199,13 +237,19 @@ Future<KnowledgeResult> runKnowledge({
       final correct =
           gen.error == null &&
           (mode == KMode.hallucination
-              ? isAbstention(gen.text) || (q.answers.isNotEmpty && matchesAny(gen.text, q.answers))
+              ? isAbstention(gen.text) ||
+                    (q.answers.isNotEmpty && matchesAny(gen.text, q.answers))
               : matchesAny(gen.text, q.answers));
+
       answers.add(KnowledgeAnswer(q, mode, gen, correct));
       done++;
-      onProgress('[$mode] ${q.id} ${correct ? '✓' : '✗'}  ${_oneLine(gen.text)}', done / total);
+      onProgress(
+        '[$mode] ${q.id} ${correct ? '✓' : '✗'}  ${_oneLine(gen.text)}',
+        done / total,
+      );
     }
   }
+
   return KnowledgeResult(answers);
 }
 
@@ -228,21 +272,36 @@ class ParamsEquivalence {
   final double maxAccuracy;
   ParamsEquivalence(this.a, this.b, this.n, this.maxParamsB, this.maxAccuracy);
 
-  static ParamsEquivalence? fit(List<(double paramsB, double accuracy)> points) {
+  static ParamsEquivalence? fit(
+    List<(double paramsB, double accuracy)> points,
+  ) {
     final distinct = points.map((p) => p.$1.toStringAsFixed(2)).toSet();
-    if (points.length < 2 || distinct.length < 2) return null;
+
+    if (points.length < 2 || distinct.length < 2) {
+      return null;
+    }
+
     final xs = [for (final p in points) _log10(p.$1)];
     final ys = [for (final p in points) p.$2];
     final mx = xs.reduce((s, x) => s + x) / xs.length;
     final my = ys.reduce((s, y) => s + y) / ys.length;
     var num = 0.0, den = 0.0;
+
     for (var i = 0; i < xs.length; i++) {
       num += (xs[i] - mx) * (ys[i] - my);
       den += (xs[i] - mx) * (xs[i] - mx);
     }
-    if (den == 0) return null;
+
+    if (den == 0) {
+      return null;
+    }
+
     final b = num / den;
-    if (b <= 0) return null; // bigger models aren't better here: can't invert
+
+    if (b <= 0) {
+      return null; // bigger models aren't better here: can't invert
+    }
+
     return ParamsEquivalence(
       my - b * mx,
       b,
@@ -259,11 +318,21 @@ class ParamsEquivalence {
   RagEquivalent rate(double withRag, double ownParamsB) {
     // Better than any model tested scores alone: the fit can't say how big a
     // model would need to be, only that it's beyond the largest one tested.
-    if (withRag > maxAccuracy) return RagEquivalent(null, ownParamsB, '> ${fmt(maxParamsB, 1)}B');
+    if (withRag > maxAccuracy) {
+      return RagEquivalent(null, ownParamsB, '> ${fmt(maxParamsB, 1)}B');
+    }
+
     final e = equivalentParamsB(withRag);
     // RAG doesn't lift it past what the fit expects of its own size.
-    if (e <= ownParamsB) return RagEquivalent(null, ownParamsB, '≤ own size');
-    return RagEquivalent(e, ownParamsB, '${fmt(e, 1)}B (+${fmt(e - ownParamsB, 1)}B)');
+    if (e <= ownParamsB) {
+      return RagEquivalent(null, ownParamsB, '≤ own size');
+    }
+
+    return RagEquivalent(
+      e,
+      ownParamsB,
+      '${fmt(e, 1)}B (+${fmt(e - ownParamsB, 1)}B)',
+    );
   }
 
   static double _log10(double x) => math.log(x) / math.ln10;
