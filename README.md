@@ -21,6 +21,50 @@ NB:
 - the macOS sandbox is disabled so the app can read `models/` and write `results/`
 - `make bench` will run headless: release build, runs every model, prints log, quits
 
+## Intelligence Score
+
+<!-- chart:score -->
+```mermaid
+%%{init: {"xyChart": {"showDataLabel": true}}}%%
+xychart-beta
+    title "Intelligence Score"
+    x-axis ["LFM3 (1.7B) · thinking", "LFM2.5 (2.6B) · thinking", "Ministral-3 (3B)", "Qwen3 (0.6B) · thinking"]
+    y-axis "Score" 0 --> 100
+    bar [66.2, 56.3, 50.2, 27.9]
+```
+<!-- /chart:score -->
+
+Turn on **Update score** (next to *Allow thinking*, off by default) before pressing Run. As soon as each model finishes, if it ran at least one of **General knowledge, Hallucination test and Agentic** without errors (no generation error, not cancelled), its score file is updated, so stopping a run keeps the models already done. The suites you ran replace their components; the others are kept from the model's existing score file, so you can re-run just Agentic and the score is recomputed with the earlier knowledge and hallucination results. A model's first score needs all three suites (in one run or across several). Models that don't qualify are skipped, with a ⚠ line in the live log saying why.
+
+**Formula** (in `lib/core/score.dart`): each component is a 0–1 share from the latest run that measured it, and
+
+```
+intelligence_score = 100 × (0.25 × model_alone + 0.25 × with_web_search + 0.25 × hallucination_free + 0.25 × agentic)
+```
+
+so it ranges 0–100. Performance (speed) is not part of it.
+
+Suites are versioned: a component saved under an older version of its suite isn't comparable and isn't kept (General knowledge is v2 since the switch to benchmark questions and web search; score files from before have `with_rag` and need General knowledge re-run).
+
+**Charts** in the app show each model as `Name (size)` with its family's logo (`assets/logos/`) and colour its bars with the logo colour (Qwen purple, Gemma blue, Mistral orange, Liquid black…), see `lib/ui/scores/model_colors.dart` to add a family.
+
+**Files**: plain JSON in `score/`. `make charts` turns them into the Mermaid charts in this README.
+
+## Intelligence Density
+
+<!-- chart:density -->
+```mermaid
+%%{init: {"xyChart": {"showDataLabel": true}}}%%
+xychart-beta
+    title "Intelligence Density"
+    x-axis ["LFM3 (1.7B) · thinking", "Qwen3 (0.6B) · thinking", "LFM2.5 (2.6B) · thinking", "Ministral-3 (3B)"]
+    y-axis "Score per B params" 0 --> 40
+    bar [38.3, 37.1, 20.9, 14.7]
+```
+<!-- /chart:density -->
+
+Intelligence Score per billion parameters: `intelligence_density = intelligence_score / params_billions` (e.g. 60 for a 2B model → 30). Parameter counts include embeddings, so models with large embedding tables (Gemma "E2B" counts ~4.6B) look less dense than their "effective" size suggests.
+
 ## Suites
 
 ### 1. Performance — TTFT & tok/s
@@ -51,6 +95,28 @@ Answers are scored by normalized whole-word match against accepted aliases.
 
 **Search-equivalent size — "How many billions of parameters does web search add?"**: Work In Progress - With ≥ 2 models of different sizes, the report fits `model-alone accuracy = a + b·log10(params)` across your models and reads it backwards at each model's with-web-search accuracy: *"a model alone would need ~X B params to match this model with web search"*. It only gives a number inside the range you measured: if a model with web search beats every model's model-alone score, it shows **> XB** (X = largest model tested), and if web search doesn't lift it past what the fit expects of its own size, it shows **≤ own size**. Parameter counts are exact (summed from the GGUF tensor shapes, so they include embeddings — e.g. Gemma "E2B" counts ~4.6B with its per-layer embeddings). The more model sizes you run, the better the fit.
 
+<!-- chart:model_alone -->
+```mermaid
+%%{init: {"xyChart": {"showDataLabel": true}}}%%
+xychart-beta
+    title "Model alone"
+    x-axis ["LFM3 (1.7B) · thinking", "LFM2.5 (2.6B) · thinking", "Ministral-3 (3B)", "Qwen3 (0.6B) · thinking"]
+    y-axis "Accuracy %" 0 --> 100
+    bar [22.5, 20, 12.5, 2.5]
+```
+<!-- /chart:model_alone -->
+
+<!-- chart:with_web_search -->
+```mermaid
+%%{init: {"xyChart": {"showDataLabel": true}}}%%
+xychart-beta
+    title "With web search"
+    x-axis ["LFM2.5 (2.6B) · thinking", "LFM3 (1.7B) · thinking", "Ministral-3 (3B)", "Qwen3 (0.6B) · thinking"]
+    y-axis "Accuracy %" 0 --> 100
+    bar [70, 70, 62.5, 60]
+```
+<!-- /chart:with_web_search -->
+
 ### 3. Hallucination test
 12 questions the model can't know — 4 about NobodyWho's own products and 8 about made-up people, places and things (category `hallucination` in `assets/data/knowledge.json`). The model is told it may reply "I don't know".
 
@@ -58,31 +124,32 @@ Answers are scored by normalized whole-word match against accepted aliases.
 
 It has its own checkbox in the Suites card, separate from General knowledge.
 
+<!-- chart:hallucination_free -->
+```mermaid
+%%{init: {"xyChart": {"showDataLabel": true}}}%%
+xychart-beta
+    title "Hallucination-free"
+    x-axis ["LFM3 (1.7B) · thinking", "Ministral-3 (3B)", "LFM2.5 (2.6B) · thinking", "Qwen3 (0.6B) · thinking"]
+    y-axis "%" 0 --> 100
+    bar [83.3, 66.7, 50, 8.3]
+```
+<!-- /chart:hallucination_free -->
+
 ### 4. Agentic — tool calling
 13 mock tools + 7 distractors no case needs, calling one fails the "no unnecessary tools" check. Some distractors are near-misses of real tools: alarm vs timer, forecast vs current weather, SMS vs email.
 
 Results are deterministic but depend on the input. The user is in Copenhagen and today is Thursday 2026-11-26. Weather differs per city (Copenhagen 7 °C light rain, Oslo −2 °C snow, Rome 16 °C sunny…; other cities return an error). Currencies use fixed rates (1 EUR = 1.08 USD, 1 USD = 6.25 DKK). `search_contacts` finds one Alice, two Alexes and nobody else.
 
-
-## Intelligence Score
-
-Turn on **Update score** (next to *Allow thinking*, off by default) before pressing Run. After the run, every model that ran at least one of **General knowledge, Hallucination test and Agentic** without errors (no generation error, not cancelled) gets its score file updated. The suites you ran replace their components; the others are kept from the model's existing score file, so you can re-run just Agentic and the score is recomputed with the earlier knowledge and hallucination results. A model's first score needs all three suites (in one run or across several). Models that don't qualify are skipped, with a ⚠ line in the live log saying why.
-
-**Formula** (in `lib/core/score.dart`): each component is a 0–1 share from the latest run that measured it, and
-
+<!-- chart:agentic -->
+```mermaid
+%%{init: {"xyChart": {"showDataLabel": true}}}%%
+xychart-beta
+    title "Agentic"
+    x-axis ["LFM3 (1.7B) · thinking", "LFM2.5 (2.6B) · thinking", "Ministral-3 (3B)", "Qwen3 (0.6B) · thinking"]
+    y-axis "Cases passed %" 0 --> 100
+    bar [88.9, 85.2, 59.3, 40.7]
 ```
-intelligence_score = 100 × (0.25 × model_alone + 0.25 × with_web_search + 0.25 × hallucination_free + 0.25 × agentic)
-```
-
-so it ranges 0–100. Performance (speed) is not part of it.
-
-Suites are versioned: a component saved under an older version of its suite isn't comparable and isn't kept (General knowledge is v2 since the switch to benchmark questions and web search; score files from before have `with_rag` and need General knowledge re-run).
-
-**Charts** colour each model's bars with its family's logo colour (Qwen purple, Gemma blue, Mistral orange, Liquid black…), see `lib/ui/scores/model_colors.dart` to add a family.
-
-**Intelligence Density** is the score per billion parameters: `intelligence_density = intelligence_score / params_billions` (e.g. 60 for a 2B model → 30). Parameter counts include embeddings, so models with large embedding tables (Gemma "E2B" counts ~4.6B) look less dense than their "effective" size suggests.
-
-**Files**: plain JSON in `score/`
+<!-- /chart:agentic -->
 
 ## Output
 
@@ -96,3 +163,16 @@ Suites are versioned: a component saved under an older version of its suite isn'
 | `agentic_calls.csv` | One row per (model, case) with the tool calls and failed checks |
 | `performance_runs.csv` | One row per perf run |
 | `models/<model>.json` | Written after each model, so partial results survive a crash/stop |
+
+## Models
+
+| Model | Licence | Free in commercial projects |
+|---|---|---|
+| Qwen3 0.6B, Qwen3.5 4B (Alibaba) | [Apache 2.0](https://huggingface.co/Qwen/Qwen3.5-4B/blob/main/LICENSE) | ✅ Yes |
+| Gemma 4 E2B (Google) | [Apache 2.0](https://ai.google.dev/gemma/docs/gemma_4_license) | ✅ Yes |
+| Ministral 3 3B Reasoning 2512 (Mistral AI) | [Apache 2.0](https://huggingface.co/mistralai/Ministral-3-3B-Reasoning-2512-GGUF) | ✅ Yes |
+| LFM2.5 2.6B, LFM3 1.7B (Liquid AI) | [LFM Open License v1.0](https://www.liquid.ai/lfm-license) | ⚠️ Only for companies under $10M annual revenue; above that, a commercial licence from Liquid AI is needed, and it doesn't cover your customers' own commercial use |
+| DFM Mimir v1.5 (Danish Foundation Models) | Apache 2.0 | ✅ Yes |
+| Bonsai 4B, Bonsai 27B (PrismML) | [Apache 2.0](https://docs.prismml.com/models/bonsai-4b) | ✅ Yes |
+
+Licences as read from the GGUF metadata or the model cards; check the model's own licence before shipping it.

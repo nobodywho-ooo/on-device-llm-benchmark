@@ -169,6 +169,11 @@ class BenchRunner {
           );
         }
 
+        if (settings.enableThinking &&
+            needsLowTemperature(entry.info?.architecture)) {
+          log('  Sampling: $qwen35SamplingDescription (Qwen3.5 has no sampling metadata and loops otherwise)');
+        }
+
         var si = 0;
 
         if (settings.runPerformance) {
@@ -197,6 +202,7 @@ class BenchRunner {
             webResults: webResults,
             alwaysThinks: alwaysThinks,
             startsInThinking: startsInThinking,
+            architecture: entry.info?.architecture,
             dataset: dataset,
             settings: settings,
             cancel: cancel,
@@ -219,6 +225,7 @@ class BenchRunner {
             modes: const [KMode.hallucination],
             alwaysThinks: alwaysThinks,
             startsInThinking: startsInThinking,
+            architecture: entry.info?.architecture,
             dataset: dataset,
             settings: settings,
             cancel: cancel,
@@ -239,6 +246,7 @@ class BenchRunner {
             model: model,
             alwaysThinks: alwaysThinks,
             startsInThinking: startsInThinking,
+            architecture: entry.info?.architecture,
             settings: settings,
             cancel: cancel,
             onProgress: (m, p) {

@@ -78,7 +78,10 @@ class ScoresView extends StatelessWidget {
   final VoidCallback? onReload;
   final VoidCallback? onOpenFolder;
 
-  String _label(ModelScore s) => s.thinking ? '${s.model}\n(thinking)' : s.model;
+  String _label(ModelScore s) {
+    final name = shortModelName(s.model);
+    return s.thinking ? '$name\n(thinking)' : name;
+  }
 
   String _tooltip(ModelScore s, String metric, String value) {
     final d = s.updatedAt.toLocal();
@@ -101,6 +104,7 @@ class ScoresView extends StatelessWidget {
             text,
             _tooltip(s, metric, text),
             color: (dark) => modelBrandColor(s.model, s.architecture, dark: dark),
+            logo: modelLogo(s.model, s.architecture),
           );
         }(),
     ];

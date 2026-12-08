@@ -11,12 +11,16 @@ class BarDatum {
 
   /// Bar colour per theme, e.g. the model's logo colour; null for the default.
   final Color? Function(bool dark)? color;
+
+  /// SVG asset shown before the label on a white rounded tile, or null.
+  final String? logo;
   const BarDatum(
     this.label,
     this.value,
     this.valueText,
     this.tooltip, {
     this.color,
+    this.logo,
   });
 }
 
@@ -162,14 +166,26 @@ class ScoreBarChart extends StatelessWidget {
                                     alignment: Alignment.topRight,
                                     child: SizedBox(
                                       width: _labelWidth,
-                                      child: Text(
-                                        plotHeight * (d.value / max) >= 28
-                                            ? d.label
-                                            : '${d.label} · ${d.valueText}',
-                                        style: small,
-                                        maxLines: 2,
-                                        textAlign: TextAlign.right,
-                                        overflow: TextOverflow.ellipsis,
+                                      child: Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.end,
+                                        children: [
+                                          if (d.logo != null) ...[
+                                            _Logo(d.logo!),
+                                            const SizedBox(width: 6),
+                                          ],
+                                          Flexible(
+                                            child: Text(
+                                              plotHeight * (d.value / max) >= 28
+                                                  ? d.label
+                                                  : '${d.label} · ${d.valueText}',
+                                              style: small,
+                                              maxLines: 2,
+                                              textAlign: TextAlign.right,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
                                   ),
@@ -188,6 +204,29 @@ class ScoreBarChart extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A model logo on a white rounded tile, readable in both themes.
+class _Logo extends StatelessWidget {
+  const _Logo(this.asset);
+  final String asset;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 22,
+    height: 22,
+    padding: const EdgeInsets.all(3),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(5),
+      border: Border.all(color: const Color(0x1F000000)),
+    ),
+    child: SvgPicture.asset(
+      asset,
+      fit: BoxFit.contain,
+      theme: const SvgTheme(currentColor: Color(0xFF111111)),
+    ),
+  );
 }
 
 class _GridPainter extends CustomPainter {

@@ -5,7 +5,12 @@ import desktop_multi_window
 class MainFlutterWindow: NSWindow {
   override func awakeFromNib() {
     let flutterViewController = FlutterViewController()
+    // Setting contentViewController resizes the window to the Flutter view,
+    // which is empty at this point: keep the frame from MainMenu.xib, or the
+    // window opens at a few pixels wide on a launch with no saved state.
+    let windowFrame = self.frame
     self.contentViewController = flutterViewController
+    self.setFrame(windowFrame, display: true)
     self.minSize = NSSize(width: 1000, height: 700)
 
     RegisterGeneratedPlugins(registry: flutterViewController)

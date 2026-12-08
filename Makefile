@@ -1,4 +1,4 @@
-.PHONY: run bench models build
+.PHONY: run bench models build charts
 
 # Interactive app (debug build)
 run:
@@ -14,3 +14,7 @@ models:
 
 build:
 	flutter build macos --release
+
+# Score charts (score/*.json) as Mermaid, written into README.md
+charts:
+	python3 scripts/score_charts.py
