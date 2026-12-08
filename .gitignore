@@ -52,3 +52,9 @@ app.*.map.json
 /results/*
 !/results/.gitkeep
 /flutter-starter-example/
+
+# Secrets (see .env.example) and cached web search results
+.env
+.env.*
+!.env.example
+/cache/

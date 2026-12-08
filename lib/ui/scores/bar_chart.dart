@@ -1,12 +1,23 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import 'package:llm_bench/ui/scores/model_colors.dart';
+
 class BarDatum {
   final String label;
   final double value; // on the chart's 0–[max] scale
   final String valueText;
   final String tooltip;
-  const BarDatum(this.label, this.value, this.valueText, this.tooltip);
+
+  /// Bar colour per theme, e.g. the model's logo colour; null for the default.
+  final Color? Function(bool dark)? color;
+  const BarDatum(
+    this.label,
+    this.value,
+    this.valueText,
+    this.tooltip, {
+    this.color,
+  });
 }
 
 /// Vertical bar chart, one series: value written inside the top of each bar,
@@ -25,12 +36,14 @@ class ScoreBarChart extends StatelessWidget {
   final List<double> ticks;
   final double height;
 
-  // Reference palette, categorical slot 1 (blue), stepped per mode.
+  // Default bar colour (reference palette, categorical slot 1, blue), stepped
+  // per mode. A datum's own colour wins.
   static const _barLight = Color(0xFF257DE0);
   static const _barDark = Color(0xFF338CED);
   static const _labelArea = 150.0;
   static const _labelWidth = 190.0;
-  static const _axisWidth = 64.0; // tick labels + room for the first slanted label
+  static const _axisWidth =
+      64.0; // tick labels + room for the first slanted label
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +51,10 @@ class ScoreBarChart extends StatelessWidget {
     final dark = theme.brightness == Brightness.dark;
     final bar = dark ? _barDark : _barLight;
     final muted = theme.colorScheme.mutedForeground;
-    final small = theme.textTheme.small.copyWith(fontSize: 12, color: theme.colorScheme.foreground);
+    final small = theme.textTheme.small.copyWith(
+      fontSize: 12,
+      color: theme.colorScheme.foreground,
+    );
     final plotHeight = height - _labelArea;
 
     return SizedBox(
@@ -55,8 +71,16 @@ class ScoreBarChart extends StatelessWidget {
                 for (final t in ticks)
                   Positioned(
                     right: 6,
-                    top: (plotHeight * (1 - t / max) - 8).clamp(0, plotHeight - 16),
-                    child: Text(t == t.roundToDouble() ? t.toStringAsFixed(0) : t.toStringAsFixed(1), style: small.copyWith(color: muted, fontSize: 11)),
+                    top: (plotHeight * (1 - t / max) - 8).clamp(
+                      0,
+                      plotHeight - 16,
+                    ),
+                    child: Text(
+                      t == t.roundToDouble()
+                          ? t.toStringAsFixed(0)
+                          : t.toStringAsFixed(1),
+                      style: small.copyWith(color: muted, fontSize: 11),
+                    ),
                   ),
               ],
             ),
@@ -67,7 +91,11 @@ class ScoreBarChart extends StatelessWidget {
                 SizedBox(
                   height: plotHeight,
                   child: CustomPaint(
-                    painter: _GridPainter(ticks: ticks, max: max, color: theme.colorScheme.border),
+                    painter: _GridPainter(
+                      ticks: ticks,
+                      max: max,
+                      color: theme.colorScheme.border,
+                    ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
@@ -78,23 +106,34 @@ class ScoreBarChart extends StatelessWidget {
                               child: Tooltip(
                                 message: d.tooltip,
                                 waitDuration: Duration.zero,
-                                child: Container(
-                                  width: 64,
-                                  height: (plotHeight * (d.value / max)).clamp(2, plotHeight),
-                                  margin: const EdgeInsets.symmetric(horizontal: 1), // 2px gap between bars
-                                  decoration: BoxDecoration(
-                                    color: bar,
-                                    borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
-                                  ),
-                                  alignment: Alignment.topCenter,
-                                  padding: const EdgeInsets.only(top: 8),
-                                  child: plotHeight * (d.value / max) >= 28
-                                      ? Text(
-                                          d.valueText,
-                                          style: small.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
-                                        )
-                                      : null,
-                                ),
+                                child: () {
+                                  final fill = d.color?.call(dark) ?? bar;
+                                  return Container(
+                                    width: 64,
+                                    height: (plotHeight * (d.value / max))
+                                        .clamp(2, plotHeight),
+                                    margin: const EdgeInsets.symmetric(
+                                      horizontal: 1,
+                                    ), // 2px gap between bars
+                                    decoration: BoxDecoration(
+                                      color: fill,
+                                      borderRadius: const BorderRadius.vertical(
+                                        top: Radius.circular(4),
+                                      ),
+                                    ),
+                                    alignment: Alignment.topCenter,
+                                    padding: const EdgeInsets.only(top: 8),
+                                    child: plotHeight * (d.value / max) >= 28
+                                        ? Text(
+                                            d.valueText,
+                                            style: small.copyWith(
+                                              color: onColor(fill),
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          )
+                                        : null,
+                                  );
+                                }(),
                               ),
                             ),
                           ),
@@ -124,7 +163,9 @@ class ScoreBarChart extends StatelessWidget {
                                     child: SizedBox(
                                       width: _labelWidth,
                                       child: Text(
-                                        plotHeight * (d.value / max) >= 28 ? d.label : '${d.label} · ${d.valueText}',
+                                        plotHeight * (d.value / max) >= 28
+                                            ? d.label
+                                            : '${d.label} · ${d.valueText}',
                                         style: small,
                                         maxLines: 2,
                                         textAlign: TextAlign.right,
@@ -173,5 +214,6 @@ class _GridPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_GridPainter old) => old.color != color || old.max != max || old.ticks != ticks;
+  bool shouldRepaint(_GridPainter old) =>
+      old.color != color || old.max != max || old.ticks != ticks;
 }

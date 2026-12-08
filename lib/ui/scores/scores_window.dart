@@ -7,6 +7,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:llm_bench/core/paths.dart';
 import 'package:llm_bench/core/score.dart';
 import 'package:llm_bench/ui/scores/bar_chart.dart';
+import 'package:llm_bench/ui/scores/model_colors.dart';
 
 /// Argument that marks a window as the Scores window (see `main.dart`).
 const scoresWindowArgument = 'scores';
@@ -94,7 +95,13 @@ class ScoresView extends StatelessWidget {
         () {
           final v = percent ? value(s)! * 100 : value(s)!;
           final text = percent ? '${v.toStringAsFixed(0)}%' : v.toStringAsFixed(1);
-          return BarDatum(_label(s), v, text, _tooltip(s, metric, text));
+          return BarDatum(
+            _label(s),
+            v,
+            text,
+            _tooltip(s, metric, text),
+            color: (dark) => modelBrandColor(s.model, s.architecture, dark: dark),
+          );
         }(),
     ];
   }
@@ -137,7 +144,7 @@ class ScoresView extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Average of Model alone, With RAG, Hallucination-free and Agentic, each weighted 25%, on a 0–100 scale. '
+                  'Average of Model alone, With web search, Hallucination-free and Agentic, each weighted 25%, on a 0–100 scale. '
                   'Higher is better.',
                   style: theme.textTheme.muted,
                 ),
@@ -162,7 +169,7 @@ class ScoresView extends StatelessWidget {
                           child: Padding(
                             padding: const EdgeInsets.only(top: 12),
                             child: ScoreBarChart(
-                              data: _bars((s) => s.components[e.key] ?? 0, e.value, percent: true),
+                              data: _bars((s) => s.components[e.key], e.value, percent: true),
                               height: 300,
                             ),
                           ),
@@ -231,7 +238,7 @@ extension on ScoresView {
 
 const _componentHelp = {
   'model_alone': 'General knowledge accuracy, question only',
-  'with_rag': 'General knowledge accuracy, answer passage given',
+  'with_web_search': 'General knowledge accuracy, web search results given',
   'hallucination_free': 'Unknowable questions answered "I don\'t know"',
   'agentic': 'Tool-calling cases passed',
 };

@@ -8,31 +8,40 @@
   "thinking": true,
   "reasoning_share": 1.0,
   "reasoning_by_suite": {
+    "knowledge": {
+      "reasoned": 80,
+      "answers": 80
+    },
+    "hallucination": {
+      "reasoned": 12,
+      "answers": 12
+    },
     "agentic": {
       "reasoned": 27,
       "answers": 27
     }
   },
-  "updated_at": "2026-12-02T14:45:27.997453Z",
-  "run": "20261202-153724",
+  "updated_at": "2026-12-07T15:10:59.397246Z",
+  "run": "20261207-153555",
   "component_runs": {
-    "model_alone": "20261202-142314",
-    "with_rag": "20261202-142314",
-    "hallucination_free": "20261202-142314",
-    "agentic": "20261202-153724"
+    "model_alone": "20261207-153555",
+    "with_web_search": "20261207-153555",
+    "hallucination_free": "20261207-153555",
+    "agentic": "20261207-153555"
   },
   "agentic_suite_version": 2,
-  "intelligence_score": 46.6,
-  "intelligence_density": 61.94,
+  "knowledge_suite_version": 2,
+  "intelligence_score": 27.9,
+  "intelligence_density": 37.11,
   "components": {
-    "model_alone": 0.4,
-    "with_rag": 0.9714,
+    "model_alone": 0.025,
+    "with_web_search": 0.6,
     "hallucination_free": 0.0833,
     "agentic": 0.4074
   },
   "weights": {
     "model_alone": 0.25,
-    "with_rag": 0.25,
+    "with_web_search": 0.25,
     "hallucination_free": 0.25,
     "agentic": 0.25
   },

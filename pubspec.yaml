@@ -1,5 +1,5 @@
 name: llm_bench
-description: "On-device LLM benchmark (knowledge/RAG, TTFT & tok/s, tool calling) powered by NobodyWho."
+description: "On-device LLM benchmark (knowledge/web search, TTFT & tok/s, tool calling) powered by NobodyWho."
 publish_to: 'none'
 version: 0.1.0+1
 

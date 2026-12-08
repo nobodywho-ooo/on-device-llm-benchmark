@@ -12,7 +12,7 @@ class PerfScenario {
   PerfScenario(this.id, this.description, this.prompt, this.maxTokens);
 }
 
-/// Builds the scenarios. The long prompt reuses the knowledge corpus so it is
+/// Builds the scenarios. The long prompt reuses fixed filler passages so it is
 /// deterministic and ~2k tokens.
 List<PerfScenario> buildScenarios(String longContext) => [
   PerfScenario(

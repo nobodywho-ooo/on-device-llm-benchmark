@@ -3,12 +3,14 @@ import 'dart:io';
 import 'package:nobodywho/nobodywho.dart' as nw;
 import 'package:path/path.dart' as p;
 
+import 'package:llm_bench/core/env.dart';
 import 'package:llm_bench/core/generate.dart';
 import 'package:llm_bench/core/gguf.dart';
 import 'package:llm_bench/core/paths.dart';
 import 'package:llm_bench/core/report.dart';
 import 'package:llm_bench/core/score.dart';
 import 'package:llm_bench/core/settings.dart';
+import 'package:llm_bench/core/web_search.dart';
 import 'package:llm_bench/suites/agentic/agentic.dart';
 import 'package:llm_bench/suites/knowledge.dart';
 import 'package:llm_bench/suites/performance.dart';
@@ -108,6 +110,14 @@ class BenchRunner {
     final outDir = await createRunDir(paths.resultsDir, report.startedAt);
     log('Results → $outDir');
 
+    final webResults = settings.runKnowledge
+        ? await _searchAll()
+        : <String, WebSearchResult>{};
+    final knowledgeModes = [
+      KMode.modelAlone,
+      if (webResults.isNotEmpty) KMode.withWebSearch,
+    ];
+
     for (var mi = 0; mi < models.length; mi++) {
       if (cancel.isCancelled) {
         break;
@@ -146,7 +156,11 @@ class BenchRunner {
         mr.loadMs = sw.elapsedMilliseconds.toDouble();
         log('Loaded in ${mr.loadMs!.round()} ms');
         final alwaysThinks = entry.info?.alwaysThinks ?? false;
-        final startsInThinking = entry.info?.startsInThinking(thinkingEnabled: settings.enableThinking) ?? false;
+        final startsInThinking =
+            entry.info?.startsInThinking(
+              thinkingEnabled: settings.enableThinking,
+            ) ??
+            false;
 
         if (alwaysThinks && !settings.enableThinking) {
           log(
@@ -174,10 +188,13 @@ class BenchRunner {
         }
 
         if (settings.runKnowledge) {
-          log('▸ General knowledge (model alone, with RAG)');
+          log(
+            '▸ General knowledge (model alone${webResults.isEmpty ? '' : ', with web search'})',
+          );
           mr.knowledge = await runKnowledge(
             model: model,
-            modes: const [KMode.modelAlone, KMode.withRag],
+            modes: knowledgeModes,
+            webResults: webResults,
             alwaysThinks: alwaysThinks,
             startsInThinking: startsInThinking,
             dataset: dataset,
@@ -190,7 +207,7 @@ class BenchRunner {
           );
           final k = mr.knowledge!;
           log(
-            '  model alone ${_pct(k.modelAlone)} → with RAG ${_pct(k.withRag)}',
+            '  model alone ${_pct(k.modelAlone)} → with web search ${_pct(k.withWebSearch)}',
           );
           si++;
         }
@@ -243,6 +260,12 @@ class BenchRunner {
       }
 
       await writeModelPartial(outDir, mr);
+
+      if (settings.updateScore) {
+        for (final line in await writeScore(paths.scoreDir, mr, outDir)) {
+          log(line);
+        }
+      }
     }
 
     report.cancelled = report.cancelled || cancel.isCancelled;
@@ -257,14 +280,6 @@ class BenchRunner {
 
     await writeReport(outDir, report, dataset);
 
-    if (settings.updateScore) {
-      log('');
-
-      for (final line in await writeScores(paths.scoreDir, report, outDir)) {
-        log(line);
-      }
-    }
-
     progress(
       report.cancelled ? 'Cancelled — partial results saved' : 'Done',
       1,
@@ -275,8 +290,47 @@ class BenchRunner {
     return (report, outDir);
   }
 
-  String _longContext() =>
-      [for (final d in dataset.corpus) '${d.title}. ${d.text}'].join('\n');
+  String _longContext() => dataset.longPromptText;
+
+  Future<Map<String, WebSearchResult>> _searchAll() async {
+    final key = loadEnv(paths.root)['SERPER_API_KEY']?.trim() ?? '';
+
+    if (key.isEmpty) {
+      log(
+        '⚠ SERPER_API_KEY is not set (copy .env.example to .env and add your key): '
+        'General knowledge runs model alone only, and scores are not updated.',
+      );
+      return {};
+    }
+
+    final search = SerperSearch(key, paths.root);
+    final questions = dataset.general.toList();
+    final out = <String, WebSearchResult>{};
+
+    progress('Web search…', 0);
+    log('Web search (Serper) for ${questions.length} questions…');
+
+    try {
+      for (final q in questions) {
+        if (cancel.isCancelled) {
+          return {};
+        }
+
+        out[q.id] = await search.search(q.question);
+      }
+    } catch (e) {
+      log('⚠ Web search failed: $e — General knowledge runs model alone only.');
+      return {};
+    }
+
+    final empty = out.values
+        .where((r) => r.results.isEmpty && r.directAnswer == null)
+        .length;
+
+    log('  done${empty == 0 ? '' : ' ($empty question(s) got no results)'}');
+
+    return out;
+  }
 }
 
 String _pct(double? v) => v == null ? '–' : '${(v * 100).toStringAsFixed(0)}%';

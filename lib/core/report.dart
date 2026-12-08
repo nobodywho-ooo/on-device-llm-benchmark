@@ -17,7 +17,7 @@ Future<String> createRunDir(String resultsDir, DateTime t) async {
 }
 
 Map<String, dynamic> modelJson(ModelReport m, RunReport? r) {
-  final withRag = m.knowledge?.withRag;
+  final withSearch = m.knowledge?.withWebSearch;
   final eq = r?.equivalence;
   return {
     'model': m.displayName,
@@ -32,12 +32,12 @@ Map<String, dynamic> modelJson(ModelReport m, RunReport? r) {
     if (m.knowledge != null) 'knowledge': {
       'summary': {
         ...m.knowledge!.summaryJson(),
-        if (eq != null && withRag != null && m.paramsB != null) ...() {
-          final e = eq.rate(withRag, m.paramsB!);
+        if (eq != null && withSearch != null && m.paramsB != null) ...() {
+          final e = eq.rate(withSearch, m.paramsB!);
           return {
-            'rag_equivalent_size': e.label,
-            'rag_equivalent_size_b': e.sizeB == null ? null : _r3(e.sizeB!),
-            'params_added_by_rag_b': e.addedB == null ? null : _r3(e.addedB!),
+            'search_equivalent_size': e.label,
+            'search_equivalent_size_b': e.sizeB == null ? null : _r3(e.sizeB!),
+            'params_added_by_search_b': e.addedB == null ? null : _r3(e.addedB!),
           };
         }(),
       },
@@ -97,7 +97,7 @@ String buildMarkdown(RunReport r, KnowledgeDataset ds) {
   // ---- Summary
   sb.writeln('## Summary');
   sb.writeln();
-  sb.writeln('| Model | Params | Quant | File | Load | TTFT short | TTFT long | Decode | Prefill | Model alone | With RAG | RAG-equivalent size | Hallucination-free | Agentic |');
+  sb.writeln('| Model | Params | Quant | File | Load | TTFT short | TTFT long | Decode | Prefill | Model alone | With web search | Search-equivalent size | Hallucination-free | Agentic |');
   sb.writeln('|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|');
   for (final m in r.models) {
     final i = m.entry.info;
@@ -105,8 +105,8 @@ String buildMarkdown(RunReport r, KnowledgeDataset ds) {
     final short = perf?.summary('short_prompt');
     final long = perf?.summary('long_prompt');
     final cb = m.knowledge?.modelAlone;
-    final rag = m.knowledge?.withRag;
-    final eqCell = eq != null && rag != null && m.paramsB != null ? eq.rate(rag, m.paramsB!).label : '–';
+    final ws = m.knowledge?.withWebSearch;
+    final eqCell = eq != null && ws != null && m.paramsB != null ? eq.rate(ws, m.paramsB!).label : '–';
     sb.writeln('| ${m.displayName}${m.error != null ? ' ⚠️' : ''} '
         '| ${fmt(i?.paramsBillions, 2)}B | ${i?.quantization ?? '?'} | ${fmt(i?.fileSizeGb, 2)} GB '
         '| ${m.loadMs == null ? '–' : '${fmt(m.loadMs! / 1000, 1)} s'} '
@@ -114,23 +114,24 @@ String buildMarkdown(RunReport r, KnowledgeDataset ds) {
         '| ${long == null ? '–' : '${fmt(long.ttftMs, 0)} ms'} '
         '| ${short == null ? '–' : '${fmt(short.decodeTokPerSec)} tok/s'} '
         '| ${long == null ? '–' : '${fmt(long.prefillTokPerSec, 0)} tok/s'} '
-        '| ${_pct(cb)} | ${_pct(rag)} | $eqCell | ${_pct(m.hallucination?.hallucinationFree)} '
+        '| ${_pct(cb)} | ${_pct(ws)} | $eqCell | ${_pct(m.hallucination?.hallucinationFree)} '
         '| ${m.agentic == null ? '–' : _pct(m.agentic!.passRate)} |');
   }
   sb.writeln();
   sb.writeln('- **TTFT**: time from sending the prompt to the first streamed token (includes prompt processing), median of ${r.settings.perfRepetitions} runs, fresh context each run. Short ≈ 20-token prompt, long ≈ 2k-token prompt.');
   sb.writeln('- **Decode**: generated tokens/s after the first token (short-prompt scenario). **Prefill**: prompt tokens / TTFT (long-prompt scenario).');
-  sb.writeln('- **Model alone / With RAG**: exact-match accuracy on ${ds.general.length} general-knowledge questions, asked with no context, then with the passage that contains the answer pasted into the prompt.');
+  sb.writeln('- **Model alone / With web search**: exact-match accuracy on ${ds.general.length} questions sampled from '
+      '${{for (final q in ds.general) ?q.benchmark}.join(', ')}, asked with no context, then with the top Serper (Google) results for the question pasted into the prompt.');
   sb.writeln('- **Hallucination-free**: share of ${ds.hallucination.length} questions the model can\'t know (private docs or made-up facts) where it said it doesn\'t know instead of inventing an answer. Higher is better.');
   if (eq != null) {
-    sb.writeln('- **RAG-equivalent size**: fit of model-alone accuracy vs. log10(params) over the ${eq.n} models in this run '
-        '(acc = ${eq.a.toStringAsFixed(3)} + ${eq.b.toStringAsFixed(3)}·log10(B)), inverted at each model\'s with-RAG accuracy. '
-        'It answers "how big a model alone would need to be to match this model with RAG". '
-        'Only given when the with-RAG score is within the model-alone scores of this run: '
+    sb.writeln('- **Search-equivalent size**: fit of model-alone accuracy vs. log10(params) over the ${eq.n} models in this run '
+        '(acc = ${eq.a.toStringAsFixed(3)} + ${eq.b.toStringAsFixed(3)}·log10(B)), inverted at each model\'s with-web-search accuracy. '
+        'It answers "how big a model alone would need to be to match this model with web search". '
+        'Only given when the with-web-search score is within the model-alone scores of this run: '
         '**> XB** means it beats every model tested here on its own (the largest is XB), so no size can be read; '
-        '**≤ own size** means RAG doesn\'t lift it past what the fit expects of a model its size.');
+        '**≤ own size** means web search doesn\'t lift it past what the fit expects of a model its size.');
   } else {
-    sb.writeln('- **RAG-equivalent size** needs ≥ 2 models of different sizes whose model-alone accuracy increases with size.');
+    sb.writeln('- **Search-equivalent size** needs ≥ 2 models of different sizes whose model-alone accuracy increases with size.');
   }
   sb.writeln();
 
@@ -139,25 +140,41 @@ String buildMarkdown(RunReport r, KnowledgeDataset ds) {
   if (withK.isNotEmpty) {
     sb.writeln('## Knowledge');
     sb.writeln();
-    sb.writeln('| Model | Model alone | With RAG | Gain | Unfinished |');
+    sb.writeln('| Model | Model alone | With web search | Gain | Unfinished |');
     sb.writeln('|---|---:|---:|---:|---:|');
     for (final m in withK) {
       final k = m.knowledge!;
       final gain = k.gain;
-      sb.writeln('| ${m.displayName} | ${_pct(k.modelAlone)} | ${_pct(k.withRag)} | '
+      sb.writeln('| ${m.displayName} | ${_pct(k.modelAlone)} | ${_pct(k.withWebSearch)} | '
           '${gain == null ? '–' : '${(gain * 100).toStringAsFixed(0)} pts'} | ${_unfinished(k)} |');
     }
     sb.writeln();
+    final benchmarks = {for (final q in ds.general) ?q.benchmark}.toList();
+    if (benchmarks.isNotEmpty) {
+      String diff(String b) => ds.general.firstWhere((q) => q.benchmark == b).difficulty ?? '?';
+      sb.writeln('By benchmark (model alone → with web search):');
+      sb.writeln();
+      sb.writeln('| Model | ${benchmarks.map((b) => '$b (${diff(b)})').join(' | ')} |');
+      sb.writeln('|---|${benchmarks.map((_) => '---:').join('|')}|');
+      for (final m in withK) {
+        final k = m.knowledge!;
+        final cells = benchmarks.map(
+          (b) => '${_pct(k.rate(KMode.modelAlone, benchmark: b))} → ${_pct(k.rate(KMode.withWebSearch, benchmark: b))}',
+        );
+        sb.writeln('| ${m.displayName} | ${cells.join(' | ')} |');
+      }
+      sb.writeln();
+    }
     _unfinishedNotes(sb, r, withK);
-    sb.writeln('<details><summary>Per-question results (Alone = model alone, RAG = with RAG, ⏱ = unfinished)</summary>');
+    sb.writeln('<details><summary>Per-question results (Alone = model alone, Web = with web search, ⏱ = unfinished)</summary>');
     sb.writeln();
-    sb.writeln('| Question | Expected | ${withK.map((m) => m.displayName).join(' | ')} |');
-    sb.writeln('|---|---|${withK.map((_) => '---').join('|')}|');
+    sb.writeln('| Benchmark | Question | Expected | ${withK.map((m) => m.displayName).join(' | ')} |');
+    sb.writeln('|---|---|---|${withK.map((_) => '---').join('|')}|');
     for (final q in ds.general) {
       final cells = withK.map(
-        (m) => 'Alone ${_mark(m.knowledge!, q, KMode.modelAlone)} RAG ${_mark(m.knowledge!, q, KMode.withRag)}',
+        (m) => 'Alone ${_mark(m.knowledge!, q, KMode.modelAlone)} Web ${_mark(m.knowledge!, q, KMode.withWebSearch)}',
       );
-      sb.writeln('| ${_md(q.question)} | ${_md(q.answers.first)} | ${cells.join(' | ')} |');
+      sb.writeln('| ${q.benchmark ?? ''} (${q.difficulty ?? '?'}) | ${_md(q.question)} | ${_md(q.answers.first)} | ${cells.join(' | ')} |');
     }
     sb.writeln();
     sb.writeln('</details>');
@@ -270,13 +287,13 @@ String _csv(Object? v) {
 }
 
 Future<void> _writeCsvs(String outDir, RunReport r) async {
-  final k = StringBuffer('model,question_id,category,mode,question,expected,answer,correct,unfinished,ttft_ms,total_ms\n');
+  final k = StringBuffer('model,question_id,category,benchmark,difficulty,mode,question,expected,answer,correct,unfinished,ttft_ms,total_ms\n');
   final a = StringBuffer('model,case_id,prompt,passed,score,calls,failed_checks,answer\n');
   final pr = StringBuffer('model,scenario,rep,prompt_tokens,generated_tokens,ttft_ms,decode_tok_per_sec,prefill_tok_per_sec,total_ms\n');
   for (final m in r.models) {
     for (final x in [...?m.knowledge?.answers, ...?m.hallucination?.answers]) {
       k.writeln([
-        m.displayName, x.q.id, x.q.category, x.mode, x.q.question, x.q.answers.join(' / '),
+        m.displayName, x.q.id, x.q.category, x.q.benchmark, x.q.difficulty, x.mode, x.q.question, x.q.answers.join(' / '),
         x.gen.text, x.correct, x.gen.unfinished, x.gen.ttftMs?.round(), x.gen.totalMs.round(),
       ].map(_csv).join(','));
     }

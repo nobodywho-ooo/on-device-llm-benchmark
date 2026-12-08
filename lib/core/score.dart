@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 import 'package:llm_bench/core/generate.dart';
 import 'package:llm_bench/core/runner.dart';
 import 'package:llm_bench/suites/agentic/cases.dart' show agenticSuiteVersion;
+import 'package:llm_bench/suites/knowledge.dart' show knowledgeSuiteVersion;
 
 /// Score files: plain JSON in `<root>/score/`, one `<model>.json` per model plus
 /// an `index.json` listing them, so any app (e.g. a React web app) can read them
@@ -14,7 +15,7 @@ import 'package:llm_bench/suites/agentic/cases.dart' show agenticSuiteVersion;
 /// Intelligence Score (0–100) = 100 × Σ weight × component, where each
 /// component is a 0–1 share from the latest run:
 ///   model_alone        General knowledge, model alone   (accuracy)
-///   with_rag           General knowledge, with RAG       (accuracy)
+///   with_web_search    General knowledge, with web search (accuracy)
 ///   hallucination_free Hallucination test                (share not invented)
 ///   agentic            Agentic                           (case pass rate)
 /// All four weigh the same (0.25). Weights are written into every file so a
@@ -23,14 +24,14 @@ const scoreSchemaVersion = 1;
 
 const scoreComponents = <String, String>{
   'model_alone': 'Model alone',
-  'with_rag': 'With RAG',
+  'with_web_search': 'With web search',
   'hallucination_free': 'Hallucination-free',
   'agentic': 'Agentic',
 };
 
 const scoreWeights = <String, double>{
   'model_alone': 0.25,
-  'with_rag': 0.25,
+  'with_web_search': 0.25,
   'hallucination_free': 0.25,
   'agentic': 0.25,
 };
@@ -70,6 +71,11 @@ class ModelScore {
   /// ([agenticSuiteVersion]). Null in files written before versioning (v1).
   final int? agenticVersion;
 
+  /// Version of the General knowledge suite behind `model_alone` and
+  /// `with_web_search` ([knowledgeSuiteVersion]). Null in files written
+  /// before versioning (v1, with RAG).
+  final int? knowledgeVersion;
+
   /// Share of this run's answers that contained real reasoning (0–1). Null in
   /// files written before it existed.
   final double? reasoningShare;
@@ -95,6 +101,7 @@ class ModelScore {
     this.componentRuns = const {},
     this.reasoningBySuite = const {},
     this.agenticVersion,
+    this.knowledgeVersion,
   });
 
   Map<String, dynamic> toJson() => {
@@ -107,7 +114,9 @@ class ModelScore {
     'quantization': quantization,
     'architecture': architecture,
     'thinking': thinking,
-    'reasoning_share': reasoningShare == null ? null : _round(reasoningShare!, 3),
+    'reasoning_share': reasoningShare == null
+        ? null
+        : _round(reasoningShare!, 3),
     'reasoning_by_suite': {
       for (final e in reasoningBySuite.entries)
         e.key: {'reasoned': e.value.reasoned, 'answers': e.value.answers},
@@ -116,6 +125,7 @@ class ModelScore {
     'run': run,
     'component_runs': componentRuns,
     'agentic_suite_version': agenticVersion,
+    'knowledge_suite_version': knowledgeVersion,
     'intelligence_score': _round(score, 1),
     'intelligence_density': density == null ? null : _round(density!, 2),
     'components': {
@@ -150,6 +160,7 @@ class ModelScore {
         e.key: e.value as String,
     },
     agenticVersion: (j['agentic_suite_version'] as num?)?.toInt(),
+    knowledgeVersion: (j['knowledge_suite_version'] as num?)?.toInt(),
     reasoningBySuite: {
       for (final e
           in (j['reasoning_by_suite'] as Map<String, dynamic>? ?? const {})
@@ -166,12 +177,11 @@ class ModelScore {
 /// "thinking" label follows what the model did, not the *Allow thinking*
 /// setting: a model without reasoning ignores that switch.
 Map<String, ({int reasoned, int answers})> _reasoningBySuite(ModelReport m) {
-  ({int reasoned, int answers}) count(Iterable<GenResult> gens) => (
-    reasoned: gens.where((g) => g.reasoned).length,
-    answers: gens.length,
-  );
+  ({int reasoned, int answers}) count(Iterable<GenResult> gens) =>
+      (reasoned: gens.where((g) => g.reasoned).length, answers: gens.length);
   return {
-    if (m.knowledge != null) 'knowledge': count(m.knowledge!.answers.map((a) => a.gen)),
+    if (m.knowledge != null)
+      'knowledge': count(m.knowledge!.answers.map((a) => a.gen)),
     if (m.hallucination != null)
       'hallucination': count(m.hallucination!.answers.map((a) => a.gen)),
     if (m.agentic != null) 'agentic': count(m.agentic!.cases.map((c) => c.gen)),
@@ -194,7 +204,8 @@ String scoreFileName(String model) =>
 /// The score components [m] measured in this run (0–1 shares).
 Map<String, double> _measuredComponents(ModelReport m) => {
   if (m.knowledge?.modelAlone != null) 'model_alone': m.knowledge!.modelAlone!,
-  if (m.knowledge?.withRag != null) 'with_rag': m.knowledge!.withRag!,
+  if (m.knowledge?.withWebSearch != null)
+    'with_web_search': m.knowledge!.withWebSearch!,
   if (m.hallucination?.hallucinationFree != null)
     'hallucination_free': m.hallucination!.hallucinationFree!,
   if (m.agentic != null) 'agentic': m.agentic!.passRate,
@@ -202,9 +213,12 @@ Map<String, double> _measuredComponents(ModelReport m) => {
 
 /// Why nothing from [m] can go into its score, or null if this run's suites
 /// can be used.
-String? scoreBlocker(ModelReport m, RunReport r) {
-  if (r.cancelled) return 'run was cancelled';
+String? scoreBlocker(ModelReport m) {
+  if (m.error == 'cancelled') return 'run was cancelled before it finished';
   if (m.error != null) return 'model error: ${m.error}';
+  if (m.knowledge != null && m.knowledge!.withWebSearch == null) {
+    return 'General knowledge ran without web search (no SERPER_API_KEY, or the search failed)';
+  }
   if (_measuredComponents(m).isEmpty) {
     return 'none of General knowledge, Hallucination test, Agentic was run';
   }
@@ -228,14 +242,15 @@ Future<ModelScore?> _readScore(File f) async {
   }
 }
 
-/// Writes `score/<model>.json` for every model of [r] that ran at least one
-/// scored suite without errors, then rebuilds `score/index.json`. The suites
-/// run here replace their components; the others are kept from the model's
-/// existing score file. A model whose score would still miss a component is
-/// skipped. Returns log lines.
-Future<List<String>> writeScores(
+/// Writes `score/<model>.json` for [m] if it ran at least one scored suite
+/// without errors, then rebuilds `score/index.json`. Called as soon as a model
+/// is done, so a later cancel doesn't lose it. The suites run here replace
+/// their components; the others are kept from the model's existing score
+/// file. A model whose score would still miss a component is skipped.
+/// Returns log lines.
+Future<List<String>> writeScore(
   String scoreDir,
-  RunReport r,
+  ModelReport m,
   String runDir,
 ) async {
   final dir = Directory(scoreDir);
@@ -245,106 +260,115 @@ Future<List<String>> writeScores(
   final log = <String>[];
   final run = p.basename(runDir);
 
-  for (final m in r.models) {
-    final blocker = scoreBlocker(m, r);
+  final blocker = scoreBlocker(m);
 
-    if (blocker != null) {
-      log.add('⚠ Score not updated for ${m.displayName}: $blocker');
-      continue;
-    }
+  if (blocker != null) {
+    log.add('⚠ Score not updated for ${m.displayName}: $blocker');
+    return log;
+  }
 
-    final file = File(p.join(scoreDir, scoreFileName(m.displayName)));
-    final existing = await _readScore(file);
-    final measured = _measuredComponents(m);
+  final file = File(p.join(scoreDir, scoreFileName(m.displayName)));
+  final existing = await _readScore(file);
+  final measured = _measuredComponents(m);
 
-    // An agentic result from an older suite version isn't comparable.
-    final staleAgentic =
-        existing != null &&
-        !measured.containsKey('agentic') &&
-        existing.components.containsKey('agentic') &&
-        existing.agenticVersion != agenticSuiteVersion;
-    final components = {
-      ...?existing?.components,
-      ...measured,
-    }..removeWhere((k, _) => staleAgentic && k == 'agentic');
-    final missing = [
-      for (final k in scoreComponents.keys)
-        if (!components.containsKey(k))
-          k == 'agentic' && staleAgentic
-              ? 'Agentic (saved result is from suite v${existing.agenticVersion ?? 1}, now v$agenticSuiteVersion)'
-              : scoreComponents[k]!,
-    ];
-
-    if (missing.isNotEmpty) {
-      log.add(
-        '⚠ Score not updated for ${m.displayName}: no usable earlier score for '
-        '${missing.join(', ')} — run those suites too',
-      );
-      continue;
-    }
-
-    final componentRuns = {
-      for (final k in scoreComponents.keys)
-        k: ?(measured.containsKey(k)
-            ? run
-            : existing!.componentRuns[k] ?? existing.run),
-    };
-
-    final newReasoning = _reasoningBySuite(m);
-    final reasoning = {...?existing?.reasoningBySuite, ...newReasoning};
-    // An older file has no per-suite counts: keep its overall share unless
-    // this run covers every suite.
-    final reasoningShare =
-        existing != null &&
-            existing.reasoningBySuite.isEmpty &&
-            newReasoning.length < 3
-        ? existing.reasoningShare
-        : _shareOf(reasoning);
-
-    final thinkingNow = (_shareOf(newReasoning) ?? 0) >= 0.5;
-    if (existing != null &&
-        measured.length < scoreComponents.length &&
-        existing.thinking != thinkingNow) {
-      log.add(
-        '  Note: ${m.displayName} ${thinkingNow ? 'reasoned' : 'did not reason'} in this run, '
-        'unlike the run(s) its other components come from.',
-      );
-    }
-
-    final info = m.entry.info;
-
-    final s = ModelScore(
-      model: m.displayName,
-      ggufFile: m.entry.fileName,
-      paramsBillions: info?.paramsBillions,
-      quantization: info?.quantization,
-      architecture: info?.architecture,
-      thinking: (reasoningShare ?? 0) >= 0.5,
-      reasoningShare: reasoningShare,
-      reasoningBySuite: reasoning,
-      updatedAt: DateTime.now(),
-      run: run,
-      componentRuns: componentRuns,
-      agenticVersion: agenticSuiteVersion,
-      score: intelligenceScore(components),
-      components: components,
+  // An agentic result from an older suite version isn't comparable.
+  final staleAgentic =
+      existing != null &&
+      !measured.containsKey('agentic') &&
+      existing.components.containsKey('agentic') &&
+      existing.agenticVersion != agenticSuiteVersion;
+  // Same for General knowledge (v1 had other questions and RAG).
+  final staleKnowledge =
+      existing != null &&
+      !measured.containsKey('model_alone') &&
+      existing.knowledgeVersion != knowledgeSuiteVersion;
+  final components = {...?existing?.components, ...measured}
+    ..removeWhere(
+      (k, _) =>
+          !scoreComponents.containsKey(k) ||
+          staleAgentic && k == 'agentic' ||
+          staleKnowledge && (k == 'model_alone' || k == 'with_web_search'),
     );
+  final missing = [
+    for (final k in scoreComponents.keys)
+      if (!components.containsKey(k))
+        k == 'agentic' && staleAgentic
+            ? 'Agentic (saved result is from suite v${existing.agenticVersion ?? 1}, now v$agenticSuiteVersion)'
+            : (k == 'model_alone' || k == 'with_web_search') && staleKnowledge
+            ? '${scoreComponents[k]} (saved result is from suite v${existing.knowledgeVersion ?? 1}, now v$knowledgeSuiteVersion)'
+            : scoreComponents[k]!,
+  ];
 
-    await file.writeAsString(
-      const JsonEncoder.withIndent('  ').convert(s.toJson()),
-    );
-
-    final kept = scoreComponents.keys.where((k) => !measured.containsKey(k));
-    final suffix = kept.isEmpty
-        ? ''
-        : ' (kept earlier ${kept.map((k) => scoreComponents[k]).join(', ')})';
-    final was = existing == null
-        ? ''
-        : ' (was ${existing.score.toStringAsFixed(1)})';
+  if (missing.isNotEmpty) {
     log.add(
-      'Score updated: ${m.displayName} → ${s.score.toStringAsFixed(1)}$was$suffix',
+      '⚠ Score not updated for ${m.displayName}: no usable earlier score for '
+      '${missing.join(', ')} — run those suites too',
+    );
+    return log;
+  }
+
+  final componentRuns = {
+    for (final k in scoreComponents.keys)
+      k: ?(measured.containsKey(k)
+          ? run
+          : existing!.componentRuns[k] ?? existing.run),
+  };
+
+  final newReasoning = _reasoningBySuite(m);
+  final reasoning = {...?existing?.reasoningBySuite, ...newReasoning};
+  // An older file has no per-suite counts: keep its overall share unless
+  // this run covers every suite.
+  final reasoningShare =
+      existing != null &&
+          existing.reasoningBySuite.isEmpty &&
+          newReasoning.length < 3
+      ? existing.reasoningShare
+      : _shareOf(reasoning);
+
+  final thinkingNow = (_shareOf(newReasoning) ?? 0) >= 0.5;
+  if (existing != null &&
+      measured.length < scoreComponents.length &&
+      existing.thinking != thinkingNow) {
+    log.add(
+      '  Note: ${m.displayName} ${thinkingNow ? 'reasoned' : 'did not reason'} in this run, '
+      'unlike the run(s) its other components come from.',
     );
   }
+
+  final info = m.entry.info;
+
+  final s = ModelScore(
+    model: m.displayName,
+    ggufFile: m.entry.fileName,
+    paramsBillions: info?.paramsBillions,
+    quantization: info?.quantization,
+    architecture: info?.architecture,
+    thinking: (reasoningShare ?? 0) >= 0.5,
+    reasoningShare: reasoningShare,
+    reasoningBySuite: reasoning,
+    updatedAt: DateTime.now(),
+    run: run,
+    componentRuns: componentRuns,
+    agenticVersion: agenticSuiteVersion,
+    knowledgeVersion: knowledgeSuiteVersion,
+    score: intelligenceScore(components),
+    components: components,
+  );
+
+  await file.writeAsString(
+    const JsonEncoder.withIndent('  ').convert(s.toJson()),
+  );
+
+  final kept = scoreComponents.keys.where((k) => !measured.containsKey(k));
+  final suffix = kept.isEmpty
+      ? ''
+      : ' (kept earlier ${kept.map((k) => scoreComponents[k]).join(', ')})';
+  final was = existing == null
+      ? ''
+      : ' (was ${existing.score.toStringAsFixed(1)})';
+  log.add(
+    'Score updated: ${m.displayName} → ${s.score.toStringAsFixed(1)}$was$suffix',
+  );
 
   await _writeIndex(scoreDir);
 

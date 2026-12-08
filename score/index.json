@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-02T15:03:02.843310Z",
+  "updated_at": "2026-12-08T12:02:10.283167Z",
   "weights": {
     "model_alone": 0.25,
-    "with_rag": 0.25,
+    "with_web_search": 0.25,
     "hallucination_free": 0.25,
     "agentic": 0.25
   },
@@ -11,38 +11,14 @@
     {
       "model": "LFM3-1.7B-Q5_K_M",
       "file": "LFM3-1.7B-Q5_K_M.json",
-      "intelligence_score": 86.6,
-      "intelligence_density": 50.09
-    },
-    {
-      "model": "gemma-4-E2B-it-Q4_K_M",
-      "file": "gemma-4-E2B-it-Q4_K_M.json",
-      "intelligence_score": 82.1,
-      "intelligence_density": 17.67
-    },
-    {
-      "model": "LFM2.5-2.6B-Q4_K_M",
-      "file": "LFM2.5-2.6B-Q4_K_M.json",
-      "intelligence_score": 78.8,
-      "intelligence_density": 29.22
-    },
-    {
-      "model": "Ministral-3-3B-Reasoning-2512-Q3_K_M",
-      "file": "Ministral-3-3B-Reasoning-2512-Q3_K_M.json",
-      "intelligence_score": 74.3,
-      "intelligence_density": 21.67
+      "intelligence_score": 66.2,
+      "intelligence_density": 38.29
     },
     {
       "model": "Qwen3-0.6B-Q4_K_M",
       "file": "Qwen3-0.6B-Q4_K_M.json",
-      "intelligence_score": 46.6,
-      "intelligence_density": 61.97
-    },
-    {
-      "model": "dfm-mimir-v1.5-q4_k_m",
-      "file": "dfm-mimir-v1.5-q4_k_m.json",
-      "intelligence_score": 44.6,
-      "intelligence_density": 24.96
+      "intelligence_score": 27.9,
+      "intelligence_density": 37.1
     }
   ]
 }

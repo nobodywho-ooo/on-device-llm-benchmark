@@ -38,7 +38,7 @@ class SuitesCard extends StatelessWidget {
             ),
             _check(
               'General knowledge',
-              '$generalCount questions, model alone vs. with RAG',
+              '$generalCount benchmark questions, model alone vs. with web search',
               settings.runKnowledge,
               (v) => settings.runKnowledge = v,
             ),

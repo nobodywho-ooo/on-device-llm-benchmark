@@ -23,8 +23,8 @@ class ResultsTable extends StatelessWidget {
       'Decode',
       'Prefill',
       'Model alone',
-      'With RAG',
-      'RAG-equivalent size',
+      'With web search',
+      'Search-equivalent size',
       'Hallucination-free',
       'Agentic',
     ];
@@ -49,8 +49,8 @@ class ResultsTable extends StatelessWidget {
           final short = m.performance?.summary('short_prompt');
           final long = m.performance?.summary('long_prompt');
           final cb = m.knowledge?.modelAlone;
-          final rag = m.knowledge?.withRag;
-          final eqCell = eq != null && rag != null && m.paramsB != null ? eq.rate(rag, m.paramsB!).label : '–';
+          final ws = m.knowledge?.withWebSearch;
+          final eqCell = eq != null && ws != null && m.paramsB != null ? eq.rate(ws, m.paramsB!).label : '–';
           return [
             '${m.displayName}${m.error != null ? '  ⚠ ${m.error}' : ''}',
             '${fmt(m.paramsB, 2)}B',
@@ -60,7 +60,7 @@ class ResultsTable extends StatelessWidget {
             short == null ? '–' : '${fmt(short.decodeTokPerSec)} t/s',
             long == null ? '–' : '${fmt(long.prefillTokPerSec, 0)} t/s',
             _pct(cb),
-            _pct(rag),
+            _pct(ws),
             eqCell,
             _pct(m.hallucination?.hallucinationFree),
             m.agentic == null ? '–' : _pct(m.agentic!.passRate),
