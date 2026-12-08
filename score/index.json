@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-08T12:46:46.559171Z",
+  "updated_at": "2026-12-08T14:58:17.053678Z",
   "weights": {
     "model_alone": 0.25,
     "with_web_search": 0.25,
@@ -13,6 +13,12 @@
       "file": "LFM3-1.7B-Q5_K_M.json",
       "intelligence_score": 66.2,
       "intelligence_density": 38.29
+    },
+    {
+      "model": "gemma-4-E2B-it-Q4_K_M",
+      "file": "gemma-4-E2B-it-Q4_K_M.json",
+      "intelligence_score": 58.1,
+      "intelligence_density": 12.5
     },
     {
       "model": "LFM2.5-2.6B-Q4_K_M",

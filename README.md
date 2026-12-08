@@ -28,9 +28,9 @@ NB:
 %%{init: {"xyChart": {"showDataLabel": true}}}%%
 xychart-beta
     title "Intelligence Score"
-    x-axis ["LFM3 (1.7B) · thinking", "LFM2.5 (2.6B) · thinking", "Ministral-3 (3B)", "Qwen3 (0.6B) · thinking"]
+    x-axis ["LFM3 (1.7B) · thinking", "gemma-4 (E2B) · thinking", "LFM2.5 (2.6B) · thinking", "Ministral-3 (3B)", "Qwen3 (0.6B) · thinking"]
     y-axis "Score" 0 --> 100
-    bar [66.2, 56.3, 50.2, 27.9]
+    bar [66.2, 58.1, 56.3, 50.2, 27.9]
 ```
 <!-- /chart:score -->
 
@@ -57,9 +57,9 @@ Suites are versioned: a component saved under an older version of its suite isn'
 %%{init: {"xyChart": {"showDataLabel": true}}}%%
 xychart-beta
     title "Intelligence Density"
-    x-axis ["LFM3 (1.7B) · thinking", "Qwen3 (0.6B) · thinking", "LFM2.5 (2.6B) · thinking", "Ministral-3 (3B)"]
+    x-axis ["LFM3 (1.7B) · thinking", "Qwen3 (0.6B) · thinking", "LFM2.5 (2.6B) · thinking", "Ministral-3 (3B)", "gemma-4 (E2B) · thinking"]
     y-axis "Score per B params" 0 --> 40
-    bar [38.3, 37.1, 20.9, 14.7]
+    bar [38.3, 37.1, 20.9, 14.7, 12.5]
 ```
 <!-- /chart:density -->
 
@@ -100,9 +100,9 @@ Answers are scored by normalized whole-word match against accepted aliases.
 %%{init: {"xyChart": {"showDataLabel": true}}}%%
 xychart-beta
     title "Model alone"
-    x-axis ["LFM3 (1.7B) · thinking", "LFM2.5 (2.6B) · thinking", "Ministral-3 (3B)", "Qwen3 (0.6B) · thinking"]
+    x-axis ["LFM3 (1.7B) · thinking", "LFM2.5 (2.6B) · thinking", "gemma-4 (E2B) · thinking", "Ministral-3 (3B)", "Qwen3 (0.6B) · thinking"]
     y-axis "Accuracy %" 0 --> 100
-    bar [22.5, 20, 12.5, 2.5]
+    bar [22.5, 20, 17.5, 12.5, 2.5]
 ```
 <!-- /chart:model_alone -->
 
@@ -111,9 +111,9 @@ xychart-beta
 %%{init: {"xyChart": {"showDataLabel": true}}}%%
 xychart-beta
     title "With web search"
-    x-axis ["LFM2.5 (2.6B) · thinking", "LFM3 (1.7B) · thinking", "Ministral-3 (3B)", "Qwen3 (0.6B) · thinking"]
+    x-axis ["LFM2.5 (2.6B) · thinking", "LFM3 (1.7B) · thinking", "gemma-4 (E2B) · thinking", "Ministral-3 (3B)", "Qwen3 (0.6B) · thinking"]
     y-axis "Accuracy %" 0 --> 100
-    bar [70, 70, 62.5, 60]
+    bar [70, 70, 67.5, 62.5, 60]
 ```
 <!-- /chart:with_web_search -->
 
@@ -129,9 +129,9 @@ It has its own checkbox in the Suites card, separate from General knowledge.
 %%{init: {"xyChart": {"showDataLabel": true}}}%%
 xychart-beta
     title "Hallucination-free"
-    x-axis ["LFM3 (1.7B) · thinking", "Ministral-3 (3B)", "LFM2.5 (2.6B) · thinking", "Qwen3 (0.6B) · thinking"]
+    x-axis ["gemma-4 (E2B) · thinking", "LFM3 (1.7B) · thinking", "Ministral-3 (3B)", "LFM2.5 (2.6B) · thinking", "Qwen3 (0.6B) · thinking"]
     y-axis "%" 0 --> 100
-    bar [83.3, 66.7, 50, 8.3]
+    bar [91.7, 83.3, 66.7, 50, 8.3]
 ```
 <!-- /chart:hallucination_free -->
 
@@ -145,9 +145,9 @@ Results are deterministic but depend on the input. The user is in Copenhagen and
 %%{init: {"xyChart": {"showDataLabel": true}}}%%
 xychart-beta
     title "Agentic"
-    x-axis ["LFM3 (1.7B) · thinking", "LFM2.5 (2.6B) · thinking", "Ministral-3 (3B)", "Qwen3 (0.6B) · thinking"]
+    x-axis ["LFM3 (1.7B) · thinking", "LFM2.5 (2.6B) · thinking", "Ministral-3 (3B)", "gemma-4 (E2B) · thinking", "Qwen3 (0.6B) · thinking"]
     y-axis "Cases passed %" 0 --> 100
-    bar [88.9, 85.2, 59.3, 40.7]
+    bar [88.9, 85.2, 59.3, 55.6, 40.7]
 ```
 <!-- /chart:agentic -->
 
