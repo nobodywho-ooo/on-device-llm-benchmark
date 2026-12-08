@@ -63,19 +63,24 @@ def chart(scores: list[dict], title: str, axis: str, get, percent: bool) -> str:
     rows.sort(key=lambda r: r[1], reverse=True)
     values = [v * 100 if percent else v for _, v in rows]
     labels = []
-    for s, _ in rows:
-        name = short_name(s["model"])
-        labels.append(json.dumps(name + (" · thinking" if s.get("thinking") else ""), ensure_ascii=False))
+    for (s, _), v in zip(rows, values):
+        name = short_name(s["model"]) + (" *" if s.get("thinking") else "")
+        # The value goes in the label: Mermaid shrinks data labels on short
+        # bars until they can't be read.
+        value = f"{v:.0f}%" if percent else fmt(v)
+        labels.append(json.dumps(f"{name} — {value}", ensure_ascii=False))
+    thinking = any(s.get("thinking") for s, _ in rows)
     top = 100 if percent or title == "Intelligence Score" else nice_max(max(values))
     return "\n".join([
         "```mermaid",
-        '%%{init: {"xyChart": {"showDataLabel": true}}}%%',
-        "xychart-beta",
+        '%%{init: {"xyChart": {"showDataLabel": false, "xAxis": {"labelPadding": 16}}}}%%',
+        "xychart-beta horizontal",
         f'    title "{title}"',
         f"    x-axis [{', '.join(labels)}]",
         f'    y-axis "{axis}" 0 --> {fmt(top)}',
         f"    bar [{', '.join(fmt(v) for v in values)}]",
         "```",
+        *(["\\* thinking on"] if thinking else []),
     ])
 
 

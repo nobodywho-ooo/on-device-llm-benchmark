@@ -25,13 +25,14 @@ NB:
 
 <!-- chart:score -->
 ```mermaid
-%%{init: {"xyChart": {"showDataLabel": true}}}%%
-xychart-beta
+%%{init: {"xyChart": {"showDataLabel": false, "xAxis": {"labelPadding": 16}}}}%%
+xychart-beta horizontal
     title "Intelligence Score"
-    x-axis ["LFM3 (1.7B) · thinking", "gemma-4 (E2B) · thinking", "LFM2.5 (2.6B) · thinking", "Ministral-3 (3B)", "Qwen3 (0.6B) · thinking"]
+    x-axis ["LFM3 (1.7B) * — 66.2", "gemma-4 (E2B) * — 58.1", "LFM2.5 (2.6B) * — 56.3", "Ministral-3 (3B) — 50.2", "Qwen3 (0.6B) * — 27.9"]
     y-axis "Score" 0 --> 100
     bar [66.2, 58.1, 56.3, 50.2, 27.9]
 ```
+\* thinking on
 <!-- /chart:score -->
 
 Turn on **Update score** (next to *Allow thinking*, off by default) before pressing Run. As soon as each model finishes, if it ran at least one of **General knowledge, Hallucination test and Agentic** without errors (no generation error, not cancelled), its score file is updated, so stopping a run keeps the models already done. The suites you ran replace their components; the others are kept from the model's existing score file, so you can re-run just Agentic and the score is recomputed with the earlier knowledge and hallucination results. A model's first score needs all three suites (in one run or across several). Models that don't qualify are skipped, with a ⚠ line in the live log saying why.
@@ -54,13 +55,14 @@ Suites are versioned: a component saved under an older version of its suite isn'
 
 <!-- chart:density -->
 ```mermaid
-%%{init: {"xyChart": {"showDataLabel": true}}}%%
-xychart-beta
+%%{init: {"xyChart": {"showDataLabel": false, "xAxis": {"labelPadding": 16}}}}%%
+xychart-beta horizontal
     title "Intelligence Density"
-    x-axis ["LFM3 (1.7B) · thinking", "Qwen3 (0.6B) · thinking", "LFM2.5 (2.6B) · thinking", "Ministral-3 (3B)", "gemma-4 (E2B) · thinking"]
+    x-axis ["LFM3 (1.7B) * — 38.3", "Qwen3 (0.6B) * — 37.1", "LFM2.5 (2.6B) * — 20.9", "Ministral-3 (3B) — 14.7", "gemma-4 (E2B) * — 12.5"]
     y-axis "Score per B params" 0 --> 40
     bar [38.3, 37.1, 20.9, 14.7, 12.5]
 ```
+\* thinking on
 <!-- /chart:density -->
 
 Intelligence Score per billion parameters: `intelligence_density = intelligence_score / params_billions` (e.g. 60 for a 2B model → 30). Parameter counts include embeddings, so models with large embedding tables (Gemma "E2B" counts ~4.6B) look less dense than their "effective" size suggests.
@@ -97,24 +99,26 @@ Answers are scored by normalized whole-word match against accepted aliases.
 
 <!-- chart:model_alone -->
 ```mermaid
-%%{init: {"xyChart": {"showDataLabel": true}}}%%
-xychart-beta
+%%{init: {"xyChart": {"showDataLabel": false, "xAxis": {"labelPadding": 16}}}}%%
+xychart-beta horizontal
     title "Model alone"
-    x-axis ["LFM3 (1.7B) · thinking", "LFM2.5 (2.6B) · thinking", "gemma-4 (E2B) · thinking", "Ministral-3 (3B)", "Qwen3 (0.6B) · thinking"]
+    x-axis ["LFM3 (1.7B) * — 22%", "LFM2.5 (2.6B) * — 20%", "gemma-4 (E2B) * — 18%", "Ministral-3 (3B) — 12%", "Qwen3 (0.6B) * — 2%"]
     y-axis "Accuracy %" 0 --> 100
     bar [22.5, 20, 17.5, 12.5, 2.5]
 ```
+\* thinking on
 <!-- /chart:model_alone -->
 
 <!-- chart:with_web_search -->
 ```mermaid
-%%{init: {"xyChart": {"showDataLabel": true}}}%%
-xychart-beta
+%%{init: {"xyChart": {"showDataLabel": false, "xAxis": {"labelPadding": 16}}}}%%
+xychart-beta horizontal
     title "With web search"
-    x-axis ["LFM2.5 (2.6B) · thinking", "LFM3 (1.7B) · thinking", "gemma-4 (E2B) · thinking", "Ministral-3 (3B)", "Qwen3 (0.6B) · thinking"]
+    x-axis ["LFM2.5 (2.6B) * — 70%", "LFM3 (1.7B) * — 70%", "gemma-4 (E2B) * — 68%", "Ministral-3 (3B) — 62%", "Qwen3 (0.6B) * — 60%"]
     y-axis "Accuracy %" 0 --> 100
     bar [70, 70, 67.5, 62.5, 60]
 ```
+\* thinking on
 <!-- /chart:with_web_search -->
 
 ### 3. Hallucination test
@@ -126,13 +130,14 @@ It has its own checkbox in the Suites card, separate from General knowledge.
 
 <!-- chart:hallucination_free -->
 ```mermaid
-%%{init: {"xyChart": {"showDataLabel": true}}}%%
-xychart-beta
+%%{init: {"xyChart": {"showDataLabel": false, "xAxis": {"labelPadding": 16}}}}%%
+xychart-beta horizontal
     title "Hallucination-free"
-    x-axis ["gemma-4 (E2B) · thinking", "LFM3 (1.7B) · thinking", "Ministral-3 (3B)", "LFM2.5 (2.6B) · thinking", "Qwen3 (0.6B) · thinking"]
+    x-axis ["gemma-4 (E2B) * — 92%", "LFM3 (1.7B) * — 83%", "Ministral-3 (3B) — 67%", "LFM2.5 (2.6B) * — 50%", "Qwen3 (0.6B) * — 8%"]
     y-axis "%" 0 --> 100
     bar [91.7, 83.3, 66.7, 50, 8.3]
 ```
+\* thinking on
 <!-- /chart:hallucination_free -->
 
 ### 4. Agentic — tool calling
@@ -142,13 +147,14 @@ Results are deterministic but depend on the input. The user is in Copenhagen and
 
 <!-- chart:agentic -->
 ```mermaid
-%%{init: {"xyChart": {"showDataLabel": true}}}%%
-xychart-beta
+%%{init: {"xyChart": {"showDataLabel": false, "xAxis": {"labelPadding": 16}}}}%%
+xychart-beta horizontal
     title "Agentic"
-    x-axis ["LFM3 (1.7B) · thinking", "LFM2.5 (2.6B) · thinking", "Ministral-3 (3B)", "gemma-4 (E2B) · thinking", "Qwen3 (0.6B) · thinking"]
+    x-axis ["LFM3 (1.7B) * — 89%", "LFM2.5 (2.6B) * — 85%", "Ministral-3 (3B) — 59%", "gemma-4 (E2B) * — 56%", "Qwen3 (0.6B) * — 41%"]
     y-axis "Cases passed %" 0 --> 100
     bar [88.9, 85.2, 59.3, 55.6, 40.7]
 ```
+\* thinking on
 <!-- /chart:agentic -->
 
 ## Output
