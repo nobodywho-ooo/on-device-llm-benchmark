@@ -8,35 +8,8 @@ import 'package:llm_bench/utils/text_utils.dart';
 /// Sampler for the knowledge and agentic suites (see
 /// [BenchSettings.samplingDescription]). Null lets NobodyWho use the model's
 /// own sampling, read from the GGUF's `general.sampling.*` metadata.
-nw.SamplerConfig? benchSampler(BenchSettings settings, {String? architecture}) {
-  if (!settings.enableThinking) return nw.SamplerPresets.greedy();
-  if (needsLowTemperature(architecture)) return _qwen35Thinking();
-  return null;
-}
-
-/// Qwen3.5 GGUFs carry no `general.sampling.*` metadata, so NobodyWho's
-/// generic sampler is used and the small models reason in circles until they
-/// hit the token limit. They get Qwen's recommended thinking sampling instead,
-/// with a lower temperature and a presence penalty to break loops.
-bool needsLowTemperature(String? architecture) {
-  final a = architecture?.toLowerCase() ?? '';
-  return a.startsWith('qwen35') || a.startsWith('qwen36');
-}
-
-const qwen35SamplingDescription =
-    'temperature 0.6, top-k 20, top-p 0.95, presence penalty 1.5';
-
-nw.SamplerConfig _qwen35Thinking() => nw.SamplerBuilder()
-    .penalties(
-      penaltyLastN: 256,
-      penaltyRepeat: 1.0,
-      penaltyFreq: 0.0,
-      penaltyPresent: 1.5,
-    )
-    .topK(topK: 20)
-    .topP(topP: 0.95, minKeep: 1)
-    .temperature(temperature: 0.6)
-    .dist();
+nw.SamplerConfig? benchSampler(BenchSettings settings) =>
+    settings.enableThinking ? null : nw.SamplerPresets.greedy();
 
 /// Cooperative cancellation shared by the runner and the UI.
 class CancelToken {

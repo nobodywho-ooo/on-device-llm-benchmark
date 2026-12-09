@@ -69,6 +69,13 @@ class _HomeScreenState extends State<HomeScreen> {
 
     await scan;
 
+    if (_autorun) {
+      // Headless runs use every readable model.
+      for (final m in _models) {
+        m.selected = m.info != null;
+      }
+    }
+
     if (_autorun && _models.any((m) => m.selected)) {
       await _run();
       exit(0);

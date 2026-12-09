@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-08T14:58:17.053678Z",
+  "updated_at": "2026-12-09T10:56:09.083175Z",
   "weights": {
     "model_alone": 0.25,
     "with_web_search": 0.25,
@@ -25,6 +25,12 @@
       "file": "LFM2.5-2.6B-Q4_K_M.json",
       "intelligence_score": 56.3,
       "intelligence_density": 20.88
+    },
+    {
+      "model": "Qwen3.5-4B-Q4_K_M",
+      "file": "Qwen3.5-4B-Q4_K_M.json",
+      "intelligence_score": 51.1,
+      "intelligence_density": 12.15
     },
     {
       "model": "Ministral-3-3B-Reasoning-2512-Q3_K_M",

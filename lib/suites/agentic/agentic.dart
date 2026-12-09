@@ -181,7 +181,6 @@ Future<AgenticResult> runAgentic({
   required void Function(String msg, double progress) onProgress,
   bool alwaysThinks = false,
   bool startsInThinking = false,
-  String? architecture,
 }) async {
   final rec = ToolRecorder();
   final chat = nw.Chat(
@@ -190,7 +189,7 @@ Future<AgenticResult> runAgentic({
     contextSize: settings.chatContextSize(alwaysThinks: alwaysThinks),
     templateVariables: settings.templateVariables,
     tools: buildTools(rec),
-    sampler: benchSampler(settings, architecture: architecture),
+    sampler: benchSampler(settings),
   );
   rec.onRunaway = chat.stopGeneration;
 

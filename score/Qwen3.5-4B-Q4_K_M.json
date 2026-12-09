@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "model": "Qwen3.5-4B-Q4_K_M",
+  "gguf_file": "Qwen3.5-4B-Q4_K_M.gguf",
+  "params_billions": 4.206,
+  "quantization": "Q4_K_M",
+  "architecture": "qwen35",
+  "thinking": false,
+  "reasoning_share": 0.0,
+  "reasoning_by_suite": {
+    "knowledge": {
+      "reasoned": 0,
+      "answers": 80
+    },
+    "hallucination": {
+      "reasoned": 0,
+      "answers": 12
+    },
+    "agentic": {
+      "reasoned": 0,
+      "answers": 27
+    }
+  },
+  "updated_at": "2026-12-09T10:56:09.070039Z",
+  "run": "20261209-115313",
+  "component_runs": {
+    "model_alone": "20261209-115313",
+    "with_web_search": "20261209-115313",
+    "hallucination_free": "20261209-115313",
+    "agentic": "20261209-115313"
+  },
+  "agentic_suite_version": 2,
+  "knowledge_suite_version": 2,
+  "intelligence_score": 51.1,
+  "intelligence_density": 12.15,
+  "components": {
+    "model_alone": 0.275,
+    "with_web_search": 0.75,
+    "hallucination_free": 0.1667,
+    "agentic": 0.8519
+  },
+  "weights": {
+    "model_alone": 0.25,
+    "with_web_search": 0.25,
+    "hallucination_free": 0.25,
+    "agentic": 0.25
+  },
+  "formula": "intelligence_score = 100 * sum(weights[k] * components[k]); components are 0-1 shares",
+  "density_formula": "intelligence_density = intelligence_score / params_billions"
+}

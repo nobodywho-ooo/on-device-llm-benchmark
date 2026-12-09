@@ -19,7 +19,8 @@ class ModelEntry {
   final File file;
   GgufInfo? info;
   String? error;
-  bool selected = true;
+  /// Unselected by default: the user picks the models to run.
+  bool selected = false;
   ModelEntry(this.file);
 
   String get fileName => p.basename(file.path);
@@ -63,7 +64,6 @@ Future<List<ModelEntry>> scanModels(BenchPaths paths) async {
       e.info = await readGguf(e.file.path);
     } catch (err) {
       e.error = err.toString();
-      e.selected = false;
     }
   }
   return entries;
@@ -155,23 +155,33 @@ class BenchRunner {
 
         mr.loadMs = sw.elapsedMilliseconds.toDouble();
         log('Loaded in ${mr.loadMs!.round()} ms');
+        // Small Qwen3.5 models overthink: keep thinking off for them.
+        final skipThinking =
+            settings.enableThinking &&
+            (entry.info?.runsWithoutThinking ?? false);
+        final modelSettings = skipThinking
+            ? settings.withThinking(false)
+            : settings;
+
+        if (skipThinking) {
+          log(
+            '  Note: thinking off for this model (Qwen ships small Qwen3.5 models without thinking; '
+            'with it on they reason for thousands of tokens per question and a run takes hours).',
+          );
+        }
+
         final alwaysThinks = entry.info?.alwaysThinks ?? false;
         final startsInThinking =
             entry.info?.startsInThinking(
-              thinkingEnabled: settings.enableThinking,
+              thinkingEnabled: modelSettings.enableThinking,
             ) ??
             false;
 
-        if (alwaysThinks && !settings.enableThinking) {
+        if (alwaysThinks && !modelSettings.enableThinking) {
           log(
             '  Note: this model\'s chat template always starts with <think>, so it reasons even with thinking off. '
             'Reasoning is stripped and it gets the thinking token budget.',
           );
-        }
-
-        if (settings.enableThinking &&
-            needsLowTemperature(entry.info?.architecture)) {
-          log('  Sampling: $qwen35SamplingDescription (Qwen3.5 has no sampling metadata and loops otherwise)');
         }
 
         var si = 0;
@@ -182,7 +192,7 @@ class BenchRunner {
             model: model,
             loadMs: mr.loadMs!,
             scenarios: buildScenarios(_longContext()),
-            settings: settings,
+            settings: modelSettings,
             cancel: cancel,
             onProgress: (m, p) {
               log('  $m');
@@ -202,9 +212,8 @@ class BenchRunner {
             webResults: webResults,
             alwaysThinks: alwaysThinks,
             startsInThinking: startsInThinking,
-            architecture: entry.info?.architecture,
             dataset: dataset,
-            settings: settings,
+            settings: modelSettings,
             cancel: cancel,
             onProgress: (m, p) {
               log('  $m');
@@ -225,9 +234,8 @@ class BenchRunner {
             modes: const [KMode.hallucination],
             alwaysThinks: alwaysThinks,
             startsInThinking: startsInThinking,
-            architecture: entry.info?.architecture,
             dataset: dataset,
-            settings: settings,
+            settings: modelSettings,
             cancel: cancel,
             onProgress: (m, p) {
               log('  $m');
@@ -246,8 +254,7 @@ class BenchRunner {
             model: model,
             alwaysThinks: alwaysThinks,
             startsInThinking: startsInThinking,
-            architecture: entry.info?.architecture,
-            settings: settings,
+            settings: modelSettings,
             cancel: cancel,
             onProgress: (m, p) {
               log('  $m');

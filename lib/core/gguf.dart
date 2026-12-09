@@ -30,6 +30,16 @@ class GgufInfo {
   bool startsInThinking({required bool thinkingEnabled}) =>
       alwaysThinks || (thinkingEnabled && opensThinkWhenEnabled);
 
+  /// Qwen ships its small Qwen3.5 models (up to 9B) with thinking off: the
+  /// template only reasons when `enable_thinking` is true. With thinking on
+  /// they deliberate for thousands of tokens per question (often until the
+  /// token limit or timeout), so one model takes hours. The runner keeps
+  /// thinking off for them even when *Allow thinking* is on.
+  bool get runsWithoutThinking {
+    final a = architecture?.toLowerCase() ?? '';
+    return a.startsWith('qwen35') && paramsBillions < 10;
+  }
+
   const GgufInfo({
     required this.path,
     required this.fileSizeBytes,
@@ -69,12 +79,39 @@ class GgufInfo {
 }
 
 const _fileTypes = <int, String>{
-  0: 'F32', 1: 'F16', 2: 'Q4_0', 3: 'Q4_1', 7: 'Q8_0', 8: 'Q5_0', 9: 'Q5_1',
-  10: 'Q2_K', 11: 'Q3_K_S', 12: 'Q3_K_M', 13: 'Q3_K_L', 14: 'Q4_K_S',
-  15: 'Q4_K_M', 16: 'Q5_K_S', 17: 'Q5_K_M', 18: 'Q6_K', 19: 'IQ2_XXS',
-  20: 'IQ2_XS', 21: 'Q2_K_S', 22: 'IQ3_XS', 23: 'IQ3_XXS', 24: 'IQ1_S',
-  25: 'IQ4_NL', 26: 'IQ3_S', 27: 'IQ3_M', 28: 'IQ2_S', 29: 'IQ2_M',
-  30: 'IQ4_XS', 31: 'IQ1_M', 32: 'BF16', 36: 'TQ1_0', 37: 'TQ2_0', 38: 'MXFP4',
+  0: 'F32',
+  1: 'F16',
+  2: 'Q4_0',
+  3: 'Q4_1',
+  7: 'Q8_0',
+  8: 'Q5_0',
+  9: 'Q5_1',
+  10: 'Q2_K',
+  11: 'Q3_K_S',
+  12: 'Q3_K_M',
+  13: 'Q3_K_L',
+  14: 'Q4_K_S',
+  15: 'Q4_K_M',
+  16: 'Q5_K_S',
+  17: 'Q5_K_M',
+  18: 'Q6_K',
+  19: 'IQ2_XXS',
+  20: 'IQ2_XS',
+  21: 'Q2_K_S',
+  22: 'IQ3_XS',
+  23: 'IQ3_XXS',
+  24: 'IQ1_S',
+  25: 'IQ4_NL',
+  26: 'IQ3_S',
+  27: 'IQ3_M',
+  28: 'IQ2_S',
+  29: 'IQ2_M',
+  30: 'IQ4_XS',
+  31: 'IQ1_M',
+  32: 'BF16',
+  36: 'TQ1_0',
+  37: 'TQ2_0',
+  38: 'MXFP4',
 };
 
 /// Buffered little-endian reader over a [RandomAccessFile].
@@ -133,18 +170,38 @@ class _Reader {
   void skipStr() => skip(u64());
 }
 
-const _scalarSizes = {0: 1, 1: 1, 2: 2, 3: 2, 4: 4, 5: 4, 6: 4, 7: 1, 10: 8, 11: 8, 12: 8};
+const _scalarSizes = {
+  0: 1,
+  1: 1,
+  2: 2,
+  3: 2,
+  4: 4,
+  5: 4,
+  6: 4,
+  7: 1,
+  10: 8,
+  11: 8,
+  12: 8,
+};
 
 Object? _readValue(_Reader r, int type, {bool keep = true}) {
   switch (type) {
-    case 0: return r.u8();
-    case 1: return r.u8();
-    case 2: return r.u16();
-    case 3: return r.u16();
-    case 4: return r.u32();
-    case 5: return r.i32();
-    case 6: return r.f32();
-    case 7: return r.u8() != 0;
+    case 0:
+      return r.u8();
+    case 1:
+      return r.u8();
+    case 2:
+      return r.u16();
+    case 3:
+      return r.u16();
+    case 4:
+      return r.u32();
+    case 5:
+      return r.i32();
+    case 6:
+      return r.f32();
+    case 7:
+      return r.u8() != 0;
     case 8:
       if (keep) return r.str();
       r.skipStr();
@@ -160,10 +217,14 @@ Object? _readValue(_Reader r, int type, {bool keep = true}) {
         }
       }
       return null; // arrays (tokenizer vocab etc.) are skipped
-    case 10: return r.u64();
-    case 11: return r.u64();
-    case 12: return r.f64();
-    default: throw FormatException('Unknown GGUF value type $type');
+    case 10:
+      return r.u64();
+    case 11:
+      return r.u64();
+    case 12:
+      return r.f64();
+    default:
+      throw FormatException('Unknown GGUF value type $type');
   }
 }
 
@@ -209,13 +270,19 @@ Future<GgufInfo> readGguf(String path) async {
       architecture: arch,
       name: kv['general.name'] as String?,
       sizeLabel: kv['general.size_label'] as String?,
-      quantization: ft is int ? (_fileTypes[ft] ?? 'type_$ft') : _quantFromName(path),
+      quantization: ft is int
+          ? (_fileTypes[ft] ?? 'type_$ft')
+          : _quantFromName(path),
       contextLength: kv['$arch.context_length'] as int?,
       blockCount: kv['$arch.block_count'] as int?,
       parameterCount: params,
       tensorCount: nTensors,
-      alwaysThinks: _templateForcesThinking(kv['tokenizer.chat_template'] as String?),
-      opensThinkWhenEnabled: _templateOpensThink(kv['tokenizer.chat_template'] as String?),
+      alwaysThinks: _templateForcesThinking(
+        kv['tokenizer.chat_template'] as String?,
+      ),
+      opensThinkWhenEnabled: _templateOpensThink(
+        kv['tokenizer.chat_template'] as String?,
+      ),
     );
   } finally {
     await raf.close();
@@ -229,7 +296,8 @@ bool _templateForcesThinking(String? template) {
   // An opener followed (after blank lines) by its closer is an empty, already
   // finished block — the template's way of turning thinking off (Bonsai,
   // Qwen3 with enable_thinking=false) — so it doesn't count.
-  return RegExp(r'assistant(?:\\n|\n)<think>(?!(?:\\n|\s)*</think>)').hasMatch(template);
+  return RegExp(r'assistant(?:\\n|\n)<think>(?!(?:\\n|\s)*</think>)')
+      .hasMatch(template);
 }
 
 /// True when the generation-prompt part of the template writes an unclosed
@@ -238,11 +306,14 @@ bool _templateOpensThink(String? template) {
   if (template == null) return false;
   final at = template.lastIndexOf('add_generation_prompt');
   if (at < 0) return false;
-  return RegExp(r'<think>(?!(?:\\n|\s)*</think>)').hasMatch(template.substring(at));
+  return RegExp(r'<think>(?!(?:\\n|\s)*</think>)')
+      .hasMatch(template.substring(at));
 }
 
 String? _quantFromName(String path) {
-  final m = RegExp(r'(I?Q\d_[A-Z0-9_]+|Q\d_\d|F16|BF16|F32)', caseSensitive: false)
-      .firstMatch(path.split('/').last);
+  final m = RegExp(
+    r'(I?Q\d_[A-Z0-9_]+|Q\d_\d|F16|BF16|F32)',
+    caseSensitive: false,
+  ).firstMatch(path.split('/').last);
   return m?.group(0)?.toUpperCase();
 }

@@ -214,7 +214,6 @@ Future<KnowledgeResult> runKnowledge({
   Map<String, WebSearchResult> webResults = const {},
   bool alwaysThinks = false,
   bool startsInThinking = false,
-  String? architecture,
 }) async {
   final answers = <KnowledgeAnswer>[];
   final plan = [
@@ -242,7 +241,7 @@ Future<KnowledgeResult> runKnowledge({
       systemPrompt: systemPrompt,
       contextSize: settings.chatContextSize(alwaysThinks: alwaysThinks),
       templateVariables: settings.templateVariables,
-      sampler: benchSampler(settings, architecture: architecture),
+      sampler: benchSampler(settings),
     );
 
     for (final q in questions) {

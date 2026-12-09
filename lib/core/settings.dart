@@ -28,6 +28,19 @@ class BenchSettings {
     this.perfRepetitions = 3,
   });
 
+  /// A copy with *Allow thinking* set to [enabled].
+  BenchSettings withThinking(bool enabled) => BenchSettings(
+    runKnowledge: runKnowledge,
+    runHallucination: runHallucination,
+    runPerformance: runPerformance,
+    runAgentic: runAgentic,
+    enableThinking: enabled,
+    updateScore: updateScore,
+    contextSize: contextSize,
+    thinkingContextSize: thinkingContextSize,
+    perfRepetitions: perfRepetitions,
+  );
+
   Map<String, bool> get templateVariables => {
     'enable_thinking': enableThinking,
   };

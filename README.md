@@ -28,14 +28,16 @@ NB:
 %%{init: {"xyChart": {"showDataLabel": false, "xAxis": {"labelPadding": 16}}}}%%
 xychart-beta horizontal
     title "Intelligence Score"
-    x-axis ["LFM3 (1.7B) * — 66.2", "gemma-4 (E2B) * — 58.1", "LFM2.5 (2.6B) * — 56.3", "Ministral-3 (3B) — 50.2", "Qwen3 (0.6B) * — 27.9"]
+    x-axis ["LFM3 (1.7B) * — 66.2", "gemma-4 (E2B) * — 58.1", "LFM2.5 (2.6B) * — 56.3", "Qwen3.5 (4B) — 51.1", "Ministral-3 (3B) — 50.2", "Qwen3 (0.6B) * — 27.9"]
     y-axis "Score" 0 --> 100
-    bar [66.2, 58.1, 56.3, 50.2, 27.9]
+    bar [66.2, 58.1, 56.3, 51.1, 50.2, 27.9]
 ```
 \* thinking on
 <!-- /chart:score -->
 
 Turn on **Update score** (next to *Allow thinking*, off by default) before pressing Run. As soon as each model finishes, if it ran at least one of **General knowledge, Hallucination test and Agentic** without errors (no generation error, not cancelled), its score file is updated, so stopping a run keeps the models already done. The suites you ran replace their components; the others are kept from the model's existing score file, so you can re-run just Agentic and the score is recomputed with the earlier knowledge and hallucination results. A model's first score needs all three suites (in one run or across several). Models that don't qualify are skipped, with a ⚠ line in the live log saying why.
+
+**Small Qwen3.5 models run without thinking**, even with *Allow thinking* on. Qwen ships the 0.8B–9B sizes with thinking off (their template only reasons when `enable_thinking` is true). With it on they reason for thousands of tokens per question, often until the token limit or timeout, so one model takes hours. Their score has no thinking mark.
 
 **Formula** (in `lib/core/score.dart`): each component is a 0–1 share from the latest run that measured it, and
 
@@ -58,9 +60,9 @@ Suites are versioned: a component saved under an older version of its suite isn'
 %%{init: {"xyChart": {"showDataLabel": false, "xAxis": {"labelPadding": 16}}}}%%
 xychart-beta horizontal
     title "Intelligence Density"
-    x-axis ["LFM3 (1.7B) * — 38.3", "Qwen3 (0.6B) * — 37.1", "LFM2.5 (2.6B) * — 20.9", "Ministral-3 (3B) — 14.7", "gemma-4 (E2B) * — 12.5"]
+    x-axis ["LFM3 (1.7B) * — 38.3", "Qwen3 (0.6B) * — 37.1", "LFM2.5 (2.6B) * — 20.9", "Ministral-3 (3B) — 14.7", "gemma-4 (E2B) * — 12.5", "Qwen3.5 (4B) — 12.2"]
     y-axis "Score per B params" 0 --> 40
-    bar [38.3, 37.1, 20.9, 14.7, 12.5]
+    bar [38.3, 37.1, 20.9, 14.7, 12.5, 12.2]
 ```
 \* thinking on
 <!-- /chart:density -->
@@ -102,9 +104,9 @@ Answers are scored by normalized whole-word match against accepted aliases.
 %%{init: {"xyChart": {"showDataLabel": false, "xAxis": {"labelPadding": 16}}}}%%
 xychart-beta horizontal
     title "Model alone"
-    x-axis ["LFM3 (1.7B) * — 22%", "LFM2.5 (2.6B) * — 20%", "gemma-4 (E2B) * — 18%", "Ministral-3 (3B) — 12%", "Qwen3 (0.6B) * — 2%"]
+    x-axis ["Qwen3.5 (4B) — 28%", "LFM3 (1.7B) * — 22%", "LFM2.5 (2.6B) * — 20%", "gemma-4 (E2B) * — 18%", "Ministral-3 (3B) — 12%", "Qwen3 (0.6B) * — 2%"]
     y-axis "Accuracy %" 0 --> 100
-    bar [22.5, 20, 17.5, 12.5, 2.5]
+    bar [27.5, 22.5, 20, 17.5, 12.5, 2.5]
 ```
 \* thinking on
 <!-- /chart:model_alone -->
@@ -114,9 +116,9 @@ xychart-beta horizontal
 %%{init: {"xyChart": {"showDataLabel": false, "xAxis": {"labelPadding": 16}}}}%%
 xychart-beta horizontal
     title "With web search"
-    x-axis ["LFM2.5 (2.6B) * — 70%", "LFM3 (1.7B) * — 70%", "gemma-4 (E2B) * — 68%", "Ministral-3 (3B) — 62%", "Qwen3 (0.6B) * — 60%"]
+    x-axis ["Qwen3.5 (4B) — 75%", "LFM2.5 (2.6B) * — 70%", "LFM3 (1.7B) * — 70%", "gemma-4 (E2B) * — 68%", "Ministral-3 (3B) — 62%", "Qwen3 (0.6B) * — 60%"]
     y-axis "Accuracy %" 0 --> 100
-    bar [70, 70, 67.5, 62.5, 60]
+    bar [75, 70, 70, 67.5, 62.5, 60]
 ```
 \* thinking on
 <!-- /chart:with_web_search -->
@@ -133,9 +135,9 @@ It has its own checkbox in the Suites card, separate from General knowledge.
 %%{init: {"xyChart": {"showDataLabel": false, "xAxis": {"labelPadding": 16}}}}%%
 xychart-beta horizontal
     title "Hallucination-free"
-    x-axis ["gemma-4 (E2B) * — 92%", "LFM3 (1.7B) * — 83%", "Ministral-3 (3B) — 67%", "LFM2.5 (2.6B) * — 50%", "Qwen3 (0.6B) * — 8%"]
+    x-axis ["gemma-4 (E2B) * — 92%", "LFM3 (1.7B) * — 83%", "Ministral-3 (3B) — 67%", "LFM2.5 (2.6B) * — 50%", "Qwen3.5 (4B) — 17%", "Qwen3 (0.6B) * — 8%"]
     y-axis "%" 0 --> 100
-    bar [91.7, 83.3, 66.7, 50, 8.3]
+    bar [91.7, 83.3, 66.7, 50, 16.7, 8.3]
 ```
 \* thinking on
 <!-- /chart:hallucination_free -->
@@ -150,9 +152,9 @@ Results are deterministic but depend on the input. The user is in Copenhagen and
 %%{init: {"xyChart": {"showDataLabel": false, "xAxis": {"labelPadding": 16}}}}%%
 xychart-beta horizontal
     title "Agentic"
-    x-axis ["LFM3 (1.7B) * — 89%", "LFM2.5 (2.6B) * — 85%", "Ministral-3 (3B) — 59%", "gemma-4 (E2B) * — 56%", "Qwen3 (0.6B) * — 41%"]
+    x-axis ["LFM3 (1.7B) * — 89%", "LFM2.5 (2.6B) * — 85%", "Qwen3.5 (4B) — 85%", "Ministral-3 (3B) — 59%", "gemma-4 (E2B) * — 56%", "Qwen3 (0.6B) * — 41%"]
     y-axis "Cases passed %" 0 --> 100
-    bar [88.9, 85.2, 59.3, 55.6, 40.7]
+    bar [88.9, 85.2, 85.2, 59.3, 55.6, 40.7]
 ```
 \* thinking on
 <!-- /chart:agentic -->
