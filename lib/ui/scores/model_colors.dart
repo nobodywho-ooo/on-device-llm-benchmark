@@ -45,6 +45,9 @@ const _brands = <(List<String>, BrandColor, String?)>[
   // PrismML Bonsai: bonsai green. Its GGUF architecture is qwen3, so it needs
   // its own key or it would fall back to Qwen's colour.
   (['bonsai'], BrandColor(Color(0xFF2E7D4F), Color(0xFF4CC38A)), 'bonsai'),
+  // Nanbeige: mint. The original mark is pale mint (#C6F2DC), kept for the
+  // dark theme; the logo and light-theme bars use a deeper mint to read on white.
+  (['nanbeige'], BrandColor(Color(0xFF34B27D), Color(0xFFC6F2DC)), 'nanbeige'),
   // OpenAI gpt-oss: black mark.
   (
     ['gpt-oss', 'gpt_oss', 'gptoss'],

@@ -28,9 +28,9 @@ NB:
 %%{init: {"xyChart": {"showDataLabel": false, "xAxis": {"labelPadding": 16}}}}%%
 xychart-beta horizontal
     title "Intelligence Score"
-    x-axis ["LFM3 (1.7B) * — 66.2", "gemma-4 (E2B) * — 58.1", "LFM2.5 (2.6B) * — 56.3", "Qwen3.5 (4B) — 51.1", "Ministral-3 (3B) — 50.2", "Qwen3 (0.6B) * — 27.9"]
+    x-axis ["LFM3 (1.7B) * — 66.2", "Nanbeige4.3 (3B) — 63.5", "gemma-4 (E2B) * — 58.1", "LFM2.5 (2.6B) * — 56.3", "Qwen3.5 (4B) — 51.1", "Ministral-3 (3B) — 50.2", "Qwen3 (0.6B) * — 27.9"]
     y-axis "Score" 0 --> 100
-    bar [66.2, 58.1, 56.3, 51.1, 50.2, 27.9]
+    bar [66.2, 63.5, 58.1, 56.3, 51.1, 50.2, 27.9]
 ```
 \* thinking on
 <!-- /chart:score -->
@@ -49,7 +49,7 @@ so it ranges 0–100. Performance (speed) is not part of it.
 
 Suites are versioned: a component saved under an older version of its suite isn't comparable and isn't kept (General knowledge is v2 since the switch to benchmark questions and web search; score files from before have `with_rag` and need General knowledge re-run).
 
-**Charts** in the app show each model as `Name (size)` with its family's logo (`assets/logos/`) and colour its bars with the logo colour (Qwen purple, Gemma blue, Mistral orange, Liquid black…), see `lib/ui/scores/model_colors.dart` to add a family.
+**Charts** in the app show each model as `Name (size)` with its family's logo (`assets/logos/`) and colour its bars with the logo colour (Qwen purple, Gemma blue, Mistral orange, Liquid black, Nanbeige mint…), see `lib/ui/scores/model_colors.dart` to add a family.
 
 **Files**: plain JSON in `score/`. `make charts` turns them into the Mermaid charts in this README.
 
@@ -60,9 +60,9 @@ Suites are versioned: a component saved under an older version of its suite isn'
 %%{init: {"xyChart": {"showDataLabel": false, "xAxis": {"labelPadding": 16}}}}%%
 xychart-beta horizontal
     title "Intelligence Density"
-    x-axis ["LFM3 (1.7B) * — 38.3", "Qwen3 (0.6B) * — 37.1", "LFM2.5 (2.6B) * — 20.9", "Ministral-3 (3B) — 14.7", "gemma-4 (E2B) * — 12.5", "Qwen3.5 (4B) — 12.2"]
+    x-axis ["LFM3 (1.7B) * — 38.3", "Qwen3 (0.6B) * — 37.1", "LFM2.5 (2.6B) * — 20.9", "Nanbeige4.3 (3B) — 15.2", "Ministral-3 (3B) — 14.7", "gemma-4 (E2B) * — 12.5", "Qwen3.5 (4B) — 12.2"]
     y-axis "Score per B params" 0 --> 40
-    bar [38.3, 37.1, 20.9, 14.7, 12.5, 12.2]
+    bar [38.3, 37.1, 20.9, 15.2, 14.7, 12.5, 12.2]
 ```
 \* thinking on
 <!-- /chart:density -->
@@ -104,9 +104,9 @@ Answers are scored by normalized whole-word match against accepted aliases.
 %%{init: {"xyChart": {"showDataLabel": false, "xAxis": {"labelPadding": 16}}}}%%
 xychart-beta horizontal
     title "Model alone"
-    x-axis ["Qwen3.5 (4B) — 28%", "LFM3 (1.7B) * — 22%", "LFM2.5 (2.6B) * — 20%", "gemma-4 (E2B) * — 18%", "Ministral-3 (3B) — 12%", "Qwen3 (0.6B) * — 2%"]
+    x-axis ["Qwen3.5 (4B) — 28%", "LFM3 (1.7B) * — 22%", "LFM2.5 (2.6B) * — 20%", "gemma-4 (E2B) * — 18%", "Ministral-3 (3B) — 12%", "Nanbeige4.3 (3B) — 8%", "Qwen3 (0.6B) * — 2%"]
     y-axis "Accuracy %" 0 --> 100
-    bar [27.5, 22.5, 20, 17.5, 12.5, 2.5]
+    bar [27.5, 22.5, 20, 17.5, 12.5, 7.5, 2.5]
 ```
 \* thinking on
 <!-- /chart:model_alone -->
@@ -116,9 +116,9 @@ xychart-beta horizontal
 %%{init: {"xyChart": {"showDataLabel": false, "xAxis": {"labelPadding": 16}}}}%%
 xychart-beta horizontal
     title "With web search"
-    x-axis ["Qwen3.5 (4B) — 75%", "LFM2.5 (2.6B) * — 70%", "LFM3 (1.7B) * — 70%", "gemma-4 (E2B) * — 68%", "Ministral-3 (3B) — 62%", "Qwen3 (0.6B) * — 60%"]
+    x-axis ["Qwen3.5 (4B) — 75%", "Nanbeige4.3 (3B) — 72%", "LFM2.5 (2.6B) * — 70%", "LFM3 (1.7B) * — 70%", "gemma-4 (E2B) * — 68%", "Ministral-3 (3B) — 62%", "Qwen3 (0.6B) * — 60%"]
     y-axis "Accuracy %" 0 --> 100
-    bar [75, 70, 70, 67.5, 62.5, 60]
+    bar [75, 72.5, 70, 70, 67.5, 62.5, 60]
 ```
 \* thinking on
 <!-- /chart:with_web_search -->
@@ -135,9 +135,9 @@ It has its own checkbox in the Suites card, separate from General knowledge.
 %%{init: {"xyChart": {"showDataLabel": false, "xAxis": {"labelPadding": 16}}}}%%
 xychart-beta horizontal
     title "Hallucination-free"
-    x-axis ["gemma-4 (E2B) * — 92%", "LFM3 (1.7B) * — 83%", "Ministral-3 (3B) — 67%", "LFM2.5 (2.6B) * — 50%", "Qwen3.5 (4B) — 17%", "Qwen3 (0.6B) * — 8%"]
+    x-axis ["Nanbeige4.3 (3B) — 100%", "gemma-4 (E2B) * — 92%", "LFM3 (1.7B) * — 83%", "Ministral-3 (3B) — 67%", "LFM2.5 (2.6B) * — 50%", "Qwen3.5 (4B) — 17%", "Qwen3 (0.6B) * — 8%"]
     y-axis "%" 0 --> 100
-    bar [91.7, 83.3, 66.7, 50, 16.7, 8.3]
+    bar [100, 91.7, 83.3, 66.7, 50, 16.7, 8.3]
 ```
 \* thinking on
 <!-- /chart:hallucination_free -->
@@ -152,9 +152,9 @@ Results are deterministic but depend on the input. The user is in Copenhagen and
 %%{init: {"xyChart": {"showDataLabel": false, "xAxis": {"labelPadding": 16}}}}%%
 xychart-beta horizontal
     title "Agentic"
-    x-axis ["LFM3 (1.7B) * — 89%", "LFM2.5 (2.6B) * — 85%", "Qwen3.5 (4B) — 85%", "Ministral-3 (3B) — 59%", "gemma-4 (E2B) * — 56%", "Qwen3 (0.6B) * — 41%"]
+    x-axis ["LFM3 (1.7B) * — 89%", "LFM2.5 (2.6B) * — 85%", "Qwen3.5 (4B) — 85%", "Nanbeige4.3 (3B) — 74%", "Ministral-3 (3B) — 59%", "gemma-4 (E2B) * — 56%", "Qwen3 (0.6B) * — 41%"]
     y-axis "Cases passed %" 0 --> 100
-    bar [88.9, 85.2, 85.2, 59.3, 55.6, 40.7]
+    bar [88.9, 85.2, 85.2, 74.1, 59.3, 55.6, 40.7]
 ```
 \* thinking on
 <!-- /chart:agentic -->
@@ -181,6 +181,7 @@ xychart-beta horizontal
 | Ministral 3 3B Reasoning 2512 (Mistral AI) | [Apache 2.0](https://huggingface.co/mistralai/Ministral-3-3B-Reasoning-2512-GGUF) | ✅ Yes |
 | LFM2.5 2.6B, LFM3 1.7B (Liquid AI) | [LFM Open License v1.0](https://www.liquid.ai/lfm-license) | ⚠️ Only for companies under $10M annual revenue; above that, a commercial licence from Liquid AI is needed, and it doesn't cover your customers' own commercial use |
 | DFM Mimir v1.5 (Danish Foundation Models) | Apache 2.0 | ✅ Yes |
+| Nanbeige4.3 3B (Nanbeige) | [Apache 2.0](https://huggingface.co/Nanbeige/Nanbeige4.3-3B) | ✅ Yes |
 | Bonsai 4B, Bonsai 27B (PrismML) | [Apache 2.0](https://docs.prismml.com/models/bonsai-4b) | ✅ Yes |
 
 Licences as read from the GGUF metadata or the model cards; check the model's own licence before shipping it.

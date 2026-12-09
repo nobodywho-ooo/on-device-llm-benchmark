@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "model": "Nanbeige4.3-3B-Q4_K_M",
+  "gguf_file": "Nanbeige4.3-3B-Q4_K_M.gguf",
+  "params_billions": 4.17,
+  "quantization": "Q4_K_M",
+  "architecture": "nanbeige",
+  "thinking": false,
+  "reasoning_share": 0.0,
+  "reasoning_by_suite": {
+    "knowledge": {
+      "reasoned": 0,
+      "answers": 80
+    },
+    "hallucination": {
+      "reasoned": 0,
+      "answers": 12
+    },
+    "agentic": {
+      "reasoned": 0,
+      "answers": 27
+    }
+  },
+  "updated_at": "2026-12-09T13:40:42.069090Z",
+  "run": "20261209-140548",
+  "component_runs": {
+    "model_alone": "20261209-140548",
+    "with_web_search": "20261209-140548",
+    "hallucination_free": "20261209-140548",
+    "agentic": "20261209-140548"
+  },
+  "agentic_suite_version": 2,
+  "knowledge_suite_version": 2,
+  "intelligence_score": 63.5,
+  "intelligence_density": 15.23,
+  "components": {
+    "model_alone": 0.075,
+    "with_web_search": 0.725,
+    "hallucination_free": 1.0,
+    "agentic": 0.7407
+  },
+  "weights": {
+    "model_alone": 0.25,
+    "with_web_search": 0.25,
+    "hallucination_free": 0.25,
+    "agentic": 0.25
+  },
+  "formula": "intelligence_score = 100 * sum(weights[k] * components[k]); components are 0-1 shares",
+  "density_formula": "intelligence_density = intelligence_score / params_billions"
+}

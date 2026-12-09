@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-09T10:56:09.083175Z",
+  "updated_at": "2026-12-09T13:40:42.080268Z",
   "weights": {
     "model_alone": 0.25,
     "with_web_search": 0.25,
@@ -13,6 +13,12 @@
       "file": "LFM3-1.7B-Q5_K_M.json",
       "intelligence_score": 66.2,
       "intelligence_density": 38.29
+    },
+    {
+      "model": "Nanbeige4.3-3B-Q4_K_M",
+      "file": "Nanbeige4.3-3B-Q4_K_M.json",
+      "intelligence_score": 63.5,
+      "intelligence_density": 15.23
     },
     {
       "model": "gemma-4-E2B-it-Q4_K_M",
