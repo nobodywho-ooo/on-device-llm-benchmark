@@ -20,8 +20,14 @@ class ScoresApp extends StatelessWidget {
     return ShadApp(
       title: 'Intelligence Score',
       debugShowCheckedModeBanner: false,
-      theme: ShadThemeData(brightness: Brightness.light, colorScheme: const ShadZincColorScheme.light()),
-      darkTheme: ShadThemeData(brightness: Brightness.dark, colorScheme: const ShadZincColorScheme.dark()),
+      theme: ShadThemeData(
+        brightness: Brightness.light,
+        colorScheme: const ShadZincColorScheme.light(),
+      ),
+      darkTheme: ShadThemeData(
+        brightness: Brightness.dark,
+        colorScheme: const ShadZincColorScheme.dark(),
+      ),
       home: const ScoresScreen(),
     );
   }
@@ -66,13 +72,21 @@ class _ScoresScreenState extends State<ScoresScreen> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      ScoresView(scores: _scores, onReload: _load, onOpenFolder: () => Process.run('open', [_dir]));
+  Widget build(BuildContext context) => ScoresView(
+    scores: _scores,
+    onReload: _load,
+    onOpenFolder: () => Process.run('open', [_dir]),
+  );
 }
 
 /// The charts, given the scores (no file access, so it can be tested alone).
 class ScoresView extends StatelessWidget {
-  const ScoresView({super.key, required this.scores, this.onReload, this.onOpenFolder});
+  const ScoresView({
+    super.key,
+    required this.scores,
+    this.onReload,
+    this.onOpenFolder,
+  });
 
   final List<ModelScore> scores;
   final VoidCallback? onReload;
@@ -90,20 +104,27 @@ class ScoresView extends StatelessWidget {
         'Thinking ${s.thinking ? 'on' : 'off'} · updated ${d.year}-${two(d.month)}-${two(d.day)} ${two(d.hour)}:${two(d.minute)}';
   }
 
-  List<BarDatum> _bars(double? Function(ModelScore) value, String metric, {required bool percent}) {
+  List<BarDatum> _bars(
+    double? Function(ModelScore) value,
+    String metric, {
+    required bool percent,
+  }) {
     final sorted = scores.where((s) => value(s) != null).toList()
       ..sort((a, b) => value(b)!.compareTo(value(a)!));
     return [
       for (final s in sorted)
         () {
           final v = percent ? value(s)! * 100 : value(s)!;
-          final text = percent ? '${v.toStringAsFixed(0)}%' : v.toStringAsFixed(1);
+          final text = percent
+              ? '${v.toStringAsFixed(0)}%'
+              : v.toStringAsFixed(1);
           return BarDatum(
             _label(s),
             v,
             text,
             _tooltip(s, metric, text),
-            color: (dark) => modelBrandColor(s.model, s.architecture, dark: dark),
+            color: (dark) =>
+                modelBrandColor(s.model, s.architecture, dark: dark),
             logo: modelLogo(s.model, s.architecture),
           );
         }(),
@@ -132,7 +153,12 @@ class ScoresView extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Expanded(child: Text('Intelligence Score', style: theme.textTheme.h3)),
+                    Expanded(
+                      child: Text(
+                        'Intelligence Score',
+                        style: theme.textTheme.h3,
+                      ),
+                    ),
                     ShadButton.outline(
                       leading: const Icon(LucideIcons.folderOpen, size: 16),
                       onPressed: onOpenFolder,
@@ -155,7 +181,11 @@ class ScoresView extends StatelessWidget {
                 const SizedBox(height: 16),
                 ShadCard(
                   child: ScoreBarChart(
-                    data: _bars((s) => s.score, 'Intelligence Score', percent: false),
+                    data: _bars(
+                      (s) => s.score,
+                      'Intelligence Score',
+                      percent: false,
+                    ),
                     height: 380,
                   ),
                 ),
@@ -173,7 +203,11 @@ class ScoresView extends StatelessWidget {
                           child: Padding(
                             padding: const EdgeInsets.only(top: 12),
                             child: ScoreBarChart(
-                              data: _bars((s) => s.components[e.key], e.value, percent: true),
+                              data: _bars(
+                                (s) => s.components[e.key],
+                                e.value,
+                                percent: true,
+                              ),
                               height: 300,
                             ),
                           ),
@@ -181,7 +215,13 @@ class ScoresView extends StatelessWidget {
                     ];
                     if (!twoCols) {
                       return Column(
-                        children: [for (final card in cards) Padding(padding: const EdgeInsets.only(bottom: 16), child: card)],
+                        children: [
+                          for (final card in cards)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 16),
+                              child: card,
+                            ),
+                        ],
                       );
                     }
                     return Column(
@@ -194,7 +234,11 @@ class ScoresView extends StatelessWidget {
                               children: [
                                 Expanded(child: cards[i]),
                                 const SizedBox(width: 16),
-                                Expanded(child: i + 1 < cards.length ? cards[i + 1] : const SizedBox()),
+                                Expanded(
+                                  child: i + 1 < cards.length
+                                      ? cards[i + 1]
+                                      : const SizedBox(),
+                                ),
                               ],
                             ),
                           ),
@@ -210,13 +254,20 @@ class ScoresView extends StatelessWidget {
 
 extension on ScoresView {
   Widget _densityCard() {
-    final data = _bars((s) => s.density, 'Intelligence Density', percent: false);
-    final (max, ticks) = niceScale(data.isEmpty ? 1 : data.map((d) => d.value).reduce((a, b) => a > b ? a : b));
+    final data = _bars(
+      (s) => s.density,
+      'Intelligence Density',
+      percent: false,
+    );
+    final (max, ticks) = niceScale(
+      data.isEmpty
+          ? 1
+          : data.map((d) => d.value).reduce((a, b) => a > b ? a : b),
+    );
     return ShadCard(
       title: const Text('Intelligence Density'),
       description: const Text(
-        'Intelligence Score per billion parameters (score ÷ size in B). Higher means more capability for its size. '
-        'Sizes count every weight, embeddings included.',
+        'Intelligence Score per billion parameters (score ÷ size in B). Higher means more capability for its size.',
       ),
       child: Padding(
         padding: const EdgeInsets.only(top: 12),
@@ -236,7 +287,13 @@ extension on ScoresView {
   while (mag > raw && mag > 1e-6) {
     mag /= 10;
   }
-  final step = [1, 2, 2.5, 5, 10].map((m) => m * mag).firstWhere((s) => s >= raw, orElse: () => 10 * mag);
+  final step = [
+    1,
+    2,
+    2.5,
+    5,
+    10,
+  ].map((m) => m * mag).firstWhere((s) => s >= raw, orElse: () => 10 * mag);
   return (step * 4, [for (var i = 0; i <= 4; i++) step * i]);
 }
 
