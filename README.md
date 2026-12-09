@@ -3,6 +3,11 @@
 A benchmark app for local LLMs in `.gguf` format.
 Built with Flutter and [NobodyWho](https://github.com/nobodywho-ooo/nobodywho).
 
+## Preview
+
+![On Device LLM Benchmark Preview](./preview-1.png)
+![On Device LLM Benchmark Preview](./preview-2.png)
+
 ## Quick start
 
 ```bash
