@@ -1,7 +1,7 @@
 # On Device LLM Benchmark
 
 A benchmark app for local LLMs in `.gguf` format.
-Built with Flutter and [NobodyWho](https://github.com/nobodywho-ooo/nobodywho).
+Built with Flutter and [NobodyWho](https://github.com/nobodywho-ooo/nobodywho) inference engine.
 
 ## Preview
 
